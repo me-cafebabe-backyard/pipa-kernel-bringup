@@ -49,8 +49,20 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
 - [x] Provenance tags created (`pipa-t-oss-drop`, `pipa-t-oss-dts-drop`).
 - [x] Drop/base/delta structure analyzed (see `notes/findings.md`, `notes/slices.md`).
 - [x] Handover notes written.
-- [ ] Verify base builds (defconfig + dtbs sanity).
-- [ ] CONFIG_MACH_XIAOMI_* Kconfig for 13 devices + wire into drivers/platform/Kconfig.
+- [x] Base build VERIFIED: `vendor/kona-perf_defconfig` generates (ARCH_KONA=y, DT overlay
+      mode on); `dtbs` builds 85 blobs exit 0; core C objects compile with clang 22. (Note:
+      defconfig target needs the `vendor/` prefix; do NOT pass `-k 0` to kernel make.)
+- [x] COMMITTED `drivers: platform: xiaomi: Add SM8250 board selection Kconfig` (13 boards).
+- [x] COMMITTED `arm64: configs: xiaomi: Add sm8250-common and pipa fragments`.
+      Merge verified: board select works; driver-dependent symbols correctly drop until
+      their drivers are imported (expected).
+- [x] DT overlay design RESOLVED + include mechanism empirically verified -> `notes/dt-overlay-design.md`.
+      Key: Xiaomi model = CAF kona.dtb base + per-device dtbo (no device base dtb). Include CAF
+      files from qcom/xiaomi/ via `arm64/vendor/qcom/<file>` include-prefix (no `../`, no CAF edits).
+      CAF files Xiaomi includes are already in base; only ~5 Xiaomi files/board need importing.
+- [ ] Import overlayed DTs for the 13 boards under arch/arm64/boot/dts/vendor/qcom/xiaomi
+      (start with pipa to prove the dtbo builds, then replicate).
+- [ ] Wire qcom/Makefile (additions-only, per-device CONFIG_MACH_* gating); build pipa dtbo.
 - [ ] Config fragments (sm8250-common + per-device) under arch/arm64/configs/vendor/xiaomi.
 - [ ] Overlayed DT tree under arch/arm64/boot/dts/vendor/qcom/xiaomi (base/ + dtbo/).
 - [ ] dts Makefile wiring with CONFIG_MACH_* gating; dtbs build.
@@ -60,9 +72,22 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
 
 ## Next immediate step
 
-Verify the base worktree builds: generate `.config` from `kona-perf_defconfig`, then build
-`dtbs` (fast sanity) before touching anything. Command template in `notes/build.md`.
+Implement the pipa overlay DT per `notes/dt-overlay-design.md`: create
+`arch/arm64/boot/dts/vendor/qcom/xiaomi/` (+ `pipa/`), import the ~5 Xiaomi pipa files +
+shared `xiaomi-sm8250-common.dtsi`, rewrite CAF includes to the `arm64/vendor/qcom/` prefix,
+tabs + source comments, add the Xiaomi dtbo block to qcom/Makefile gated by
+CONFIG_MACH_XIAOMI_PIPA, then build `xiaomi/pipa/pipa-sm8250-overlay.dtbo` to prove it.
 
 ## Open questions for the user (ask at end)
 
-- (none yet)
+- Q1 (config): the pipa-t-oss drop ships ONLY `pipa_user_defconfig`. The other 12 boards have
+  DTs in the drop but no device kernel config. Where should their `.config` fragments come from:
+  (a) port from the existing mikona project fragments, (b) each board's own OEM drop, or
+  (c) leave board-select stubs for now? pipa is fully enabled from this drop regardless.
+- Q2 (usb): the drop adds `drivers/usb_dagu` (830 files) — a COPIED usb subsystem (ODM dagu) that
+  the config selects (`USB_DAGU=y`) instead of stock `drivers/usb`. kernel-rebasing says repair
+  copied subsystems into the original. Repair into base `drivers/usb` (big reverse-engineer), or
+  import as `techpack/xiaomi-sm8250/drivers/usb_dagu` (keeps the copy but isolated)?
+- Q3 (techpack camera/display/video): base already has NEWER CAF techpacks; the drop's are pure
+  additions of the OLD CAF + Xiaomi sensor/panel bits. Confirm: keep base newer CAF techpacks and
+  extract only per-device panel/sensor additions, rather than importing Xiaomi's wholesale?

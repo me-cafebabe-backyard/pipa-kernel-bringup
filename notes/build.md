@@ -41,7 +41,12 @@ against vendor/lineage/build/tasks/kernel.mk lines ~316-336.)
 - Sanity/fast: `make O=$OUT ARCH=arm64 LLVM=1 LLVM_IAS=1 -j$(nproc) dtbs`
 - Modules for one dir: `make ... M=techpack/xiaomi-sm8250/drivers/...` or `make ... <path>.o`
 - Full: `make O=$OUT ARCH=arm64 LLVM=1 LLVM_IAS=1 -j$(nproc) Image.gz dtbs modules`
-- Use `-k 0` to keep going past errors; `| tee /t/<log>` for live output (no `| tail`).
+- Verified working: `make O=$OUT ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/kona-perf_defconfig`
+  (NOTE the `vendor/` prefix — the target is `vendor/kona-perf_defconfig`), then `dtbs`
+  (85 blobs, exit 0) and object compiles (init/main.o etc.) all succeed with clang 22.
+- Do NOT pass `-k 0` to the kernel `make` — plain make parses `0` as a target and errors
+  "No rule to make target '0'". `-k 0` is for AOSP `m`/`mka`/ninja only. For kernel make use
+  plain `-k` to keep going. `| tee /t/<log>` for live output (no `| tail`).
 - Reading a build error log: start at each `FAILED:` line, read only ~20 lines after.
 
 ## Notes
