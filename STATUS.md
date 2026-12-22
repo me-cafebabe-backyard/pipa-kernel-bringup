@@ -65,9 +65,17 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
       carries smb5 charger / bq27z561 FG / novatek+himax touch / ktz8866 backlight / aw8697
       haptic / nuvola wireless). Tabs normalized, provenance headers added, dead
       jeita-step-cfg-pipa.dtsi skipped. Makefile gated by CONFIG_MACH_XIAOMI_PIPA (additions-only).
-- [ ] Replicate the pipa DT pattern for the other 12 boards (shared common dtsi already imported;
-      per-board: extract files, prefix CAF includes, unexpand tabs, headers, Makefile line, build).
-- [ ] Driver delta triage + techpack/xiaomi-sm8250 import (gated on Q2/Q3 below).
+- [x] Replicate the pipa DT pattern for the other 12 boards — DONE. COMMITTED
+      `arm64: dts: xiaomi: Add overlayed DTs for the other 12 SM8250 boards` (78 files).
+      ALL 13 dtbos build to valid overlay blobs. Fixed two OEM duplicate-property quirks the
+      stricter overlay dtc rejects (psyche+munch pm8150b_charger pinctrl set twice; psyche
+      &qupv3_se11_i2c partial dup + &qupv3_se15_i2c status dup). Shared subset fragments
+      (jeita-step-cfg-k81, umi battery data) live beside the common dtsi. Import tool:
+      `tools/import_dt.py` (this repo). Per-board inventory in `notes/dt-replication.md`.
+- [ ] Config fragments for the other 12 boards: PORT from existing mikona project (D3),
+      reconciling symbol names with this drop's kernel; keep self-contained.
+- [ ] Driver delta triage + techpack/xiaomi-sm8250 import per D1/D2 (usb_dagu -> repair into
+      base drivers/usb; camera/display -> keep base newer CAF, extract per-device bits).
 - [ ] Config fragments (sm8250-common + per-device) under arch/arm64/configs/vendor/xiaomi.
 - [ ] Overlayed DT tree under arch/arm64/boot/dts/vendor/qcom/xiaomi (base/ + dtbo/).
 - [ ] dts Makefile wiring with CONFIG_MACH_* gating; dtbs build.
