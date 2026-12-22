@@ -83,16 +83,18 @@ shared `xiaomi-sm8250-common.dtsi`, rewrite CAF includes to the `arm64/vendor/qc
 tabs + source comments, add the Xiaomi dtbo block to qcom/Makefile gated by
 CONFIG_MACH_XIAOMI_PIPA, then build `xiaomi/pipa/pipa-sm8250-overlay.dtbo` to prove it.
 
+## Decisions from the user (RESOLVED)
+
+- D1 (usb_dagu, 830-file copied USB subsystem): **REPAIR into base `drivers/usb`** — diff
+  usb_dagu vs base drivers/usb, apply only the real device changes as preprocessor-guarded
+  additions. Do NOT keep the copy; do NOT import it into techpack.
+- D2 (techpack camera/display/video): **KEEP base newer CAF techpacks; extract only per-device
+  panel/sensor bits.** User OK to clone the matching CAF techpack repos (camera-kernel,
+  display-devicetree/drivers, video, etc.) and diff to isolate Xiaomi's real device changes.
+- D3 (config for the other 12 boards): **PORT from the existing mikona project**
+  (android_kernel_xiaomi_sm8250 per-device fragments), reconciling symbol names with this
+  drop's kernel. Tree must stay self-contained.
+
 ## Open questions for the user (ask at end)
 
-- Q1 (config): the pipa-t-oss drop ships ONLY `pipa_user_defconfig`. The other 12 boards have
-  DTs in the drop but no device kernel config. Where should their `.config` fragments come from:
-  (a) port from the existing mikona project fragments, (b) each board's own OEM drop, or
-  (c) leave board-select stubs for now? pipa is fully enabled from this drop regardless.
-- Q2 (usb): the drop adds `drivers/usb_dagu` (830 files) — a COPIED usb subsystem (ODM dagu) that
-  the config selects (`USB_DAGU=y`) instead of stock `drivers/usb`. kernel-rebasing says repair
-  copied subsystems into the original. Repair into base `drivers/usb` (big reverse-engineer), or
-  import as `techpack/xiaomi-sm8250/drivers/usb_dagu` (keeps the copy but isolated)?
-- Q3 (techpack camera/display/video): base already has NEWER CAF techpacks; the drop's are pure
-  additions of the OLD CAF + Xiaomi sensor/panel bits. Confirm: keep base newer CAF techpacks and
-  extract only per-device panel/sensor additions, rather than importing Xiaomi's wholesale?
+- (all three resolved above; add new ones here as they arise)
