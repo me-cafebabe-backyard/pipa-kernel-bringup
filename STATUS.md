@@ -60,9 +60,14 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
       Key: Xiaomi model = CAF kona.dtb base + per-device dtbo (no device base dtb). Include CAF
       files from qcom/xiaomi/ via `arm64/vendor/qcom/<file>` include-prefix (no `../`, no CAF edits).
       CAF files Xiaomi includes are already in base; only ~5 Xiaomi files/board need importing.
-- [ ] Import overlayed DTs for the 13 boards under arch/arm64/boot/dts/vendor/qcom/xiaomi
-      (start with pipa to prove the dtbo builds, then replicate).
-- [ ] Wire qcom/Makefile (additions-only, per-device CONFIG_MACH_* gating); build pipa dtbo.
+- [x] COMMITTED `arm64: dts: xiaomi: Add overlayed pipa device tree`. pipa is a COMPLETE,
+      VERIFIED reference: overlay dtbo builds (exit 0, valid 545KB blob, 1237 fragment refs,
+      carries smb5 charger / bq27z561 FG / novatek+himax touch / ktz8866 backlight / aw8697
+      haptic / nuvola wireless). Tabs normalized, provenance headers added, dead
+      jeita-step-cfg-pipa.dtsi skipped. Makefile gated by CONFIG_MACH_XIAOMI_PIPA (additions-only).
+- [ ] Replicate the pipa DT pattern for the other 12 boards (shared common dtsi already imported;
+      per-board: extract files, prefix CAF includes, unexpand tabs, headers, Makefile line, build).
+- [ ] Driver delta triage + techpack/xiaomi-sm8250 import (gated on Q2/Q3 below).
 - [ ] Config fragments (sm8250-common + per-device) under arch/arm64/configs/vendor/xiaomi.
 - [ ] Overlayed DT tree under arch/arm64/boot/dts/vendor/qcom/xiaomi (base/ + dtbo/).
 - [ ] dts Makefile wiring with CONFIG_MACH_* gating; dtbs build.
