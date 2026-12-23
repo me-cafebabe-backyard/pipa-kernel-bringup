@@ -2,13 +2,25 @@
 
 Living document. Read this first in a new session. See `notes/` for details.
 
+## Notes map
+
+- `README.md` - the task, its requirements, and the rules (import convention, driver sourcing).
+- `STATUS.md` - this file: goal, key refs, progress, decisions, next step.
+- `notes/analysis.md` - base kernel + OEM drop + delta structure; device list (appendix).
+- `notes/config.md` - pipa config delta and fragment classification; `notes/data/` raw delta.
+- `notes/device-tree.md` - overlayed-DT design, include mechanism, per-board replication (appendix).
+- `notes/drivers.md` - techpack import pattern, clang-22 compat patterns, slice status, touch
+  subsystem status + the 9-board drop gap, remaining slices; initial delta triage (appendix).
+- `notes/build.md` - inline kernel build commands (toolchain, config merge, targets).
+- `tools/import_dt.py` - the DT import tool used for the 12 boards.
+
 ## Goal
 
 New kernel tree = **LineageOS `android_kernel_qcom_sm8250` base** + the hardware-enablement
 delta from Xiaomi's `pipa-t-oss` OEM drop, curated to LineageOS style
 (config fragments, overlayed device trees, `techpack/xiaomi-sm8250`, preprocessor-guarded
 additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
-(see `notes/devices.md`), not just pipa.
+(see `notes/analysis.md`), not just pipa.
 
 ## Key refs (all reachable from the android-4.19 main repo / any worktree)
 
@@ -47,7 +59,7 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
 - [x] Skills loaded.
 - [x] Worktree `sm8250-pipa` created on `pipa/bringup` from `losqckona/lineage-20`.
 - [x] Provenance tags created (`pipa-t-oss-drop`, `pipa-t-oss-dts-drop`).
-- [x] Drop/base/delta structure analyzed (see `notes/findings.md`, `notes/slices.md`).
+- [x] Drop/base/delta structure analyzed (see `notes/analysis.md`, `notes/drivers.md`).
 - [x] Handover notes written.
 - [x] Base build VERIFIED: `vendor/kona-perf_defconfig` generates (ARCH_KONA=y, DT overlay
       mode on); `dtbs` builds 85 blobs exit 0; core C objects compile with clang 22. (Note:
@@ -56,7 +68,7 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
 - [x] COMMITTED `arm64: configs: xiaomi: Add sm8250-common and pipa fragments`.
       Merge verified: board select works; driver-dependent symbols correctly drop until
       their drivers are imported (expected).
-- [x] DT overlay design RESOLVED + include mechanism empirically verified -> `notes/dt-overlay-design.md`.
+- [x] DT overlay design RESOLVED + include mechanism empirically verified -> `notes/device-tree.md`.
       Key: Xiaomi model = CAF kona.dtb base + per-device dtbo (no device base dtb). Include CAF
       files from qcom/xiaomi/ via `arm64/vendor/qcom/<file>` include-prefix (no `../`, no CAF edits).
       CAF files Xiaomi includes are already in base; only ~5 Xiaomi files/board need importing.
@@ -71,7 +83,7 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
       stricter overlay dtc rejects (psyche+munch pm8150b_charger pinctrl set twice; psyche
       &qupv3_se11_i2c partial dup + &qupv3_se15_i2c status dup). Shared subset fragments
       (jeita-step-cfg-k81, umi battery data) live beside the common dtsi. Import tool:
-      `tools/import_dt.py` (this repo). Per-board inventory in `notes/dt-replication.md`.
+      `tools/import_dt.py` (this repo). Per-board inventory in `notes/device-tree.md`.
 - [x] DRIVER PHASE STARTED. techpack/xiaomi-sm8250 established (Kbuild auto-detect, top-level
       Makefile LINUXINCLUDE for its include/{linux,drm} headers, Kconfig wired from techpack/Kconfig).
       5 driver slices landed and BUILDING (whole techpack = 10 objects + pipa dtbo, exit 0):
@@ -94,7 +106,7 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
 
 ## Next immediate step
 
-Continue driver slices per `notes/driver-phase-plan.md` (import+clang-format first commit, code/
+Continue driver slices per `notes/drivers.md` (import+clang-format first commit, code/
 build fixes later, copyright headers untouched). Next highest-value: the touchscreen slice
 (TOUCHSCREEN_XIAOMI_TOUCHFEATURE is in sm8250-common; pipa uses himax HX83121 + novatek) or the
 power/supply charger slice. Verify each slice builds before committing.

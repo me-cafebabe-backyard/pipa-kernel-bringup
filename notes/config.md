@@ -2,7 +2,7 @@
 
 Source of truth: `git diff <drop>:arch/arm64/configs/vendor/kona-perf_defconfig
 <drop>:arch/arm64/configs/vendor/pipa_user_defconfig` (both on the SAME CAF base, so this is
-purely pipa's config intent, no CAF-version noise). Full delta saved at `pipa_cfg_delta.txt`
+purely pipa's config intent, no CAF-version noise). Full delta saved at `data/pipa_cfg_delta.txt`
 (raw +/- lines, 186 lines).
 
 ## The drop ships ONLY pipa's defconfig
@@ -39,7 +39,7 @@ pipa-specific (candidates for `pipa.config`):
 - Touch panel: TOUCHSCREEN_HIMAX_* (HX83121 = pipa panel), TOUCHSCREEN_NVT_*,
   NT36532_HOSTDL_SPI, TOUCHSCREEN_SUPPORT_NEW_GAME_MODE, NEW_PEN_CONNECT_STRATEGY
 - Serial: SERIAL_MSM_GENI_ELISH (shared w/ elish), SERIAL_MSM_GENI_CONSOLE
-- USB: USB_DAGU, USB_PD_POLICY_DAGU, NO_PS_USB3 (the dagu usb subsystem — see slices.md)
+- USB: USB_DAGU, USB_PD_POLICY_DAGU, NO_PS_USB3 (the dagu usb subsystem — see drivers.md)
 - Input misc: INPUT_AW8697_HAPTIC, IRKEY/IR_SPI/LIRC/RC_* (IR blaster), HID_WACOM (pen),
   KEYBOARD_NANO_8030_V2 (keyboard accessory), AIROHA_GPS
 - Wireless: CNSS_QCA6390
