@@ -46,10 +46,11 @@ verify each against base before carrying; most will be DROP or minimal guarded a
 ## Drop candidates — VERIFY against the DT, do NOT judge by name (user correction)
 
 Method (corrected): default to BLIND IMPORT first, then fix/prune later. Never drop a driver
-or feature just because its name looks unused. Confirm a board actually uses it (or not) from
-its device tree (node/compatible/status, the overlay dtbos we built) and its config. Importing
-something unused is cheap and reversible; wrongly dropping something the device needs is a
-correctness bug. So: import the drop's drivers, then reconcile.
+or feature just because its name looks unused. KEEP a driver whenever it is actually used in
+ANY way AND relates to hardware enablement. "Used" is not limited to the device tree - the DT
+is one example; also count config selection, userspace/sysfs/DT-node references, another driver
+calling into it, etc. Importing something unused is cheap and reversible; wrongly dropping
+something the device needs is a correctness bug. So: import the drop's drivers, then reconcile.
 
 - CAF/XR-ish features (WIL6210, MSM_11AD, WIGIG, XR_SMRTVWR, MEMORY_HOTPLUG, NVM_PBLK,
   APPARMOR, ESOC, HID_PLAYSTATION, USB_SERIAL_*, AQFWD, PINCTRL_SX150X, CH101_I2C, ADS7052,
