@@ -85,13 +85,30 @@ variants live here). Verify each board's charger CONFIG resolves.
 
 ## Remaining slices after charger
 
-- drivers/input/touchscreen (98 A, 82 D, nt36xxx->nt36532 renames): himax
-  (HX83121 for pipa), novatek/nt36532, focaltech, xiaomi touchfeature. Xiaomi
-  DELETED 82 CAF input files - decide per file (prefer base + guarded add).
+- drivers/input/touchscreen PANEL drivers (bigger than the feature layer):
+  * nt36532/ (novatek, 9 files, nt36xxx.c = 4201 lines; CONFIG_TOUCHSCREEN_NT36532_HOSTDL_SPI
+    + SUPPORT_NEW_GAME_MODE). DEPS discovered: nt36xxx.h includes `"../xiaomi/xiaomi_touch.h"`
+    (RESOLVES via our mirrored drivers/input/touchscreen/ layout - good); needs
+    `<drm/drm_notifier_mi.h>` (Xiaomi-ADDED, not in base -> import to
+    techpack/xiaomi-sm8250/include/drm/) and `<linux/msm_drm_notify.h>` (NOT in base include/
+    nor drop include/ -> lives in the display techpack/msm drm; investigate where the base
+    provides it before importing nt36532). touch_common_info.h (drop-added) may also be needed.
+  * himax (HX83121 for pipa), focaltech, etc.: same pattern, check each for display-notifier deps.
+  * Xiaomi DELETED 82 CAF input files in the drop - decide per file (prefer base + guarded add).
 - drivers/input/keyboard (nano_8030_v2), drivers/leds (aw2015/aw22xxx),
   drivers/misc rest (akm09970 hall, drv8846 motor, mi_gamekey, perf_helper,
-  gpio-testing-mode, spi-xiaomi-tp), drivers/char/xlogchar.
+  gpio-testing-mode, spi-xiaomi-tp), drivers/char/xlogchar (DONE).
 - D2 techpack camera/display/video extraction; D1 usb_dagu repair (last).
+
+## Xiaomi-added include/ headers still to import (as slices need them)
+
+From the drop's 15 added include/linux headers, only mmhardware_others.h is in so far. Still to
+mirror under techpack/xiaomi-sm8250/include/ when a slice needs them: input/touch_common_info.h,
+leds-aw2015.h, leds-aw22xxx{,-reg}.h, mi_reclaim.h, millet.h, mmhardware_sysfs.h,
+pinctrl/pinctrl_mi.h, platform_data/{dualktz8866,ktz8866}.h, power/ln8282.h, power_debug.h,
+rtmm.h, spi-xiaomi-tp.h. Plus include/drm/drm_notifier_mi.h (Xiaomi-added, for panel touch).
+NOTE: mmhardware_others.h's __MMHW macro references mm_register_show/store (static in
+mmhardware_others.c) - fine since aw8697 only calls register_otherkobj_under_mmsysfs().
 
 ---
 
