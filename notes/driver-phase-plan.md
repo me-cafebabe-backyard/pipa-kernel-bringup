@@ -33,8 +33,23 @@ Confirmed mechanics (reuse for every driver slice):
   Run `clang-format -i --style=file <c/h files>` (kernel-root .clang-format).
   Format .c AND .h. Macro backslash continuations survive (get re-aligned).
 - Expect clang-22 toolchain-compat errors on these older OEM drivers (OEM built
-  with clang-12/r416183b). aw8697 needed ONE: `-Wpointer-to-int-cast` in a debug
-  printk (`(int)ptr` + `%d` -> `ptr` + `%p`). Fix each as its own commit.
+  with clang-12/r416183b). Fix each as its OWN commit (after the import+format
+  commit). Patterns seen so far:
+  * `-Wpointer-to-int-cast`: `(int)ptr` + `%d` in a printk -> `ptr` + `%p`
+    (aw8697.c). Truncating pointer cast is an error in clang-22.
+  * `-Wstrict-prototypes`: a function DEFINITION with an empty `()` parameter
+    list -> `(void)` (xiaomi_touch.c get_xiaomi_touch_class/dev; the header
+    already declared `(void)`). VERY common on older drivers - expect it in
+    nearly every slice. Only the definitions error; match the header.
+  Both are non-behavioral; the module builds after the fix.
+
+## Slices landed so far (all building; import+format commit, then compat-fix commit)
+
+- drivers/input/misc/aw8697_haptic (+ drivers/misc/mmhardware_others.c/.h dep) - haptic.
+- drivers/char/xlogchar - log char dev (builds clean, no compat fix needed).
+- drivers/input/touchscreen/xiaomi - Xiaomi touch feature layer (TOUCHFEATURE +
+  NEW_PEN_CONNECT_STRATEGY; common to all boards). Needed the (void) compat fix.
+
 - Build one slice: `make O=$OUT ARCH=arm64 LLVM=1 LLVM_IAS=1 -j$(nproc) \
   techpack/xiaomi-sm8250/drivers/<...>/<leaf>/` after enabling its CONFIG via the
   board fragment + olddefconfig.

@@ -74,12 +74,12 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
       `tools/import_dt.py` (this repo). Per-board inventory in `notes/dt-replication.md`.
 - [x] DRIVER PHASE STARTED. techpack/xiaomi-sm8250 established (Kbuild auto-detect, top-level
       Makefile LINUXINCLUDE for its include/linux headers, Kconfig wired from techpack/Kconfig).
-      3 slices landed and BUILDING (verified together with the pipa dtbo, exit 0):
-      * `techpack: xiaomi-sm8250: Add techpack and import aw8697 haptic` (aw8697_haptic +
-        mmhardware_others.c/.h dependency; import+clang-format in one commit)
-      * `...: aw8697: Fix pointer-to-int cast for clang` (build fix, separate commit)
-      * `...: Import xlogchar driver` (drivers/char; import+format, builds clean)
-      Pattern + commit rule confirmed in `notes/driver-phase-plan.md`.
+      4 slices landed and BUILDING (verified together with the pipa dtbo, exit 0):
+      * aw8697 haptic (drivers/input/misc/aw8697_haptic) + mmhardware_others dep (drivers/misc)
+      * xlogchar (drivers/char) - builds clean
+      * xiaomi touch feature (drivers/input/touchscreen/xiaomi) - TOUCHFEATURE + NEW_PEN
+      Each = import+clang-format commit, then a separate clang-22 compat-fix commit where needed
+      (-Wpointer-to-int-cast, -Wstrict-prototypes ()->(void)). Rule + patterns in driver-phase-plan.md.
 - [ ] Remaining driver slices: touchscreen (himax/novatek/touchfeature - common+pipa), power/
       supply charger (qcom/ MODIFIED base files -> guarded reconcile; per-device maxim_pipa/
       cas_qcom/ti/maxim dirs -> import), keyboard nano_8030_v2, leds aw2015/aw22xxx, other misc.
