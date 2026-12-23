@@ -93,22 +93,43 @@ cas_qcom, ti, maxim) into techpack/xiaomi-sm8250/drivers/power/supply/<dir>;
 as guarded additions (this is the hard part - the per-device QPNP_SMB5_<DEV>
 variants live here). Verify each board's charger CONFIG resolves.
 
-## Remaining slices after charger
+## TOUCH subsystem — status (verified via per-board DT compatibles, not names)
 
-- drivers/input/touchscreen PANEL drivers (bigger than the feature layer):
-  * nt36532/ (novatek, 9 files, nt36xxx.c = 4201 lines; CONFIG_TOUCHSCREEN_NT36532_HOSTDL_SPI
-    + SUPPORT_NEW_GAME_MODE). DEPS discovered: nt36xxx.h includes `"../xiaomi/xiaomi_touch.h"`
-    (RESOLVES via our mirrored drivers/input/touchscreen/ layout - good); needs
-    `<drm/drm_notifier_mi.h>` (Xiaomi-ADDED, not in base -> import to
-    techpack/xiaomi-sm8250/include/drm/) and `<linux/msm_drm_notify.h>` (NOT in base include/
-    nor drop include/ -> lives in the display techpack/msm drm; investigate where the base
-    provides it before importing nt36532). touch_common_info.h (drop-added) may also be needed.
-  * himax (HX83121 for pipa), focaltech, etc.: same pattern, check each for display-notifier deps.
-  * Xiaomi DELETED 82 CAF input files in the drop - decide per file (prefer base + guarded add).
-- drivers/input/keyboard (nano_8030_v2), drivers/leds (aw2015/aw22xxx),
-  drivers/misc rest (akm09970 hall, drv8846 motor, mi_gamekey, perf_helper,
-  gpio-testing-mode, spi-xiaomi-tp), drivers/char/xlogchar (DONE).
-- D2 techpack camera/display/video extraction; D1 usb_dagu repair (last).
+Per-board touch controller from the overlay DTs:
+- novatek,NVT-ts-spi -> nt36532 driver: apollo, elish, enuma, pipa. DONE (nt36532 imported).
+- focaltech,fts / focaltech,focal: alioth, lmi, munch.
+- st,fts / st,spi: cas, cmi, psyche, thyme, umi.
+- goodix,gt9889: thyme, umi. (goodix,fingerprint on most boards = FINGERPRINT, separate slice.)
+- himax,hxcommon: dagu.
+
+DROP GAP (verified by whole-drop search): the pipa-t-oss drop ships touchscreen SOURCE for
+ONLY nt36532/ + xiaomi/ (+ loose ndt_button.c). There is NO focaltech / st(downstream fts,spi) /
+goodix(gt9889) / himax source anywhere in the drop - Xiaomi deleted the CAF st/, focaltech_touch/,
+synaptics_*/, nt36xxx/ dirs and republished no replacements. The generic upstream stmfts.c
+(compatible "st,stmfts") and goodix.c do NOT match the boards' "st,fts"/"goodix,gt9889"
+compatibles. The leftover TOUCHSCREEN_HIMAX_* Kconfig entries have NO source (dead).
+=> Touch is COMPLETE for what this drop provides (the 4 novatek boards). The other 9 boards'
+touch needs their OWN OEM drops (e.g. umi-q-oss) - out of scope for pipa-t-oss. This mirrors the
+config gap (D3): the drop is pipa-centric (all 13 DTs from the shared BSP, but device-specific
+drivers/config only for pipa + what shares pipa's novatek touch).
+- ndt_button.c (INPUT_PRESS_NDT): in the drop but referenced by NO board DT/config -> verified
+  unused, skipped (not a name-based drop).
+- pipa.config carries leftover TOUCHSCREEN_HIMAX_* symbols (OEM pipa_user_defconfig had them) but
+  pipa's DT uses novatek; they are inert (no Kconfig imported) - harmless, note for cleanup.
+
+## Remaining slices (non-touch), same import pattern
+
+- power/supply charger (BIGGEST): qcom/ MODIFIED base files -> reconcile onto base newer qcom/
+  as guarded additions; per-device self-contained dirs maxim_pipa/, cas_qcom/, ti/, maxim/ ->
+  import. Verify each board's charger/FG via DT (pipa: smb5 + bq27z561 FG + bq2597x pump +
+  ds28e16 batt-verify + onewire + fuda/nuvola wireless).
+- drivers/input/keyboard (nano_8030_v2 - pipa keyboard accessory), drivers/leds (aw2015/aw22xxx),
+  drivers/misc rest (akm09970 hall, drv8846 motor, mi_gamekey, perf_helper, gpio-testing-mode,
+  spi-xiaomi-tp), fingerprint (goodix,fingerprint / fpc - most boards; separate from touch).
+- D2 techpack camera/display/video: keep base newer CAF, extract per-device bits.
+- D1 usb_dagu: repair into base drivers/usb (last, biggest reverse-engineer).
+- Config for the other 12 boards (D3) as their drivers land.
+
 
 ## Xiaomi-added include/ headers still to import (as slices need them)
 
