@@ -93,6 +93,36 @@ cas_qcom, ti, maxim) into techpack/xiaomi-sm8250/drivers/power/supply/<dir>;
 as guarded additions (this is the hard part - the per-device QPNP_SMB5_<DEV>
 variants live here). Verify each board's charger CONFIG resolves.
 
+## TOUCH drivers for the other 9 boards - pulled from each board's newest OEM drop
+
+Fetched into android-4.19 (micode remote): alioth-r-oss, lmi-q-oss, munch-s-oss, cas-q-oss,
+psyche-r-oss, dagu-s-oss (+ already had cmi-r-oss, umi-q-oss, pipa-t-oss). No MiCode drop exists
+for thyme or enuma (enuma=novatek, covered by nt36532; thyme=Mi 10S, shares umi's st/goodix).
+
+Board -> DT compatible -> driver dir (in that board's drop) -> drop:
+- dagu  -> himax,hxcommon   -> touchscreen/hxchipset (16 files, 19k lines; has himax_ic_HX83121) -> dagu-s-oss
+- lmi   -> focaltech,focal  -> touchscreen/focaltech_touch (31) -> lmi-q-oss
+- alioth-> focaltech,fts    -> touchscreen/focaltech_spi (25) [focaltech_touch matches "focal" not "fts"] -> alioth-r-oss
+- munch -> focaltech,fts    -> focaltech_spi OR focaltech_3658u (both match "fts") -> munch-s-oss; CONFIRM via munch defconfig which CONFIG it sets
+- cas/cmi/umi/thyme -> st,fts -> st (30) OR fts_521 (30) (both match "st,fts") -> each board's drop; CONFIRM via defconfig
+- psyche-> st,spi           -> fts_spi (30) -> psyche-r-oss
+- thyme/umi -> goodix,gt9889 -> goodix_driver_gt9886 (12; its of_match has gt9886 AND gt9889 AND gt5863) -> umi-q-oss/cmi-r-oss/psyche-r-oss
+
+Deps for these panel drivers: <drm/drm_notifier_mi.h> (IMPORTED) and "../xiaomi/xiaomi_touch.h"
+(IMPORTED, resolves via mirrored layout). Same import pattern as nt36532 (blind import +
+clang-format commit, then clang-22 compat-fix commit; expect -Wstrict-prototypes heavily).
+Resolve the st/fts_521 and focaltech_spi/3658u ambiguity per board by checking that board's
+drop defconfig for which CONFIG_TOUCHSCREEN_* it enables (do this at import time).
+
+Drop quality VERIFIED (sampled every .c/.h + Kconfig): all clean LF with valid Kconfig EXCEPT
+hxchipset (dagu-s-oss) which is CRLF throughout AND its Kconfig has 22 literal '+'-prefixed
+lines (sloppy OEM cleanup) - hxchipset needs dos2unix + strip leading '+' from Kconfig config
+lines before it will parse. File counts: focaltech_spi 18, focaltech_touch 23, focaltech_3658u 18,
+st 27, fts_521 27, fts_spi 27, goodix_driver_gt9886 10, hxchipset 16 (19k lines).
+NOTE goodix,gt9889 (thyme/umi): umi-q-oss has NO goodix dir; goodix_driver_gt9886 lives in
+cmi-r-oss/alioth-r-oss/psyche-r-oss and its of_match covers gt9886+gt9889+gt5863 - confirm the
+right source drop for thyme/umi's gt9889 at import time (thyme has no drop of its own).
+
 ## TOUCH subsystem — status (verified via per-board DT compatibles, not names)
 
 Per-board touch controller from the overlay DTs:

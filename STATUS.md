@@ -106,10 +106,16 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
 
 ## Next immediate step
 
-Continue driver slices per `notes/drivers.md` (import+clang-format first commit, code/
-build fixes later, copyright headers untouched). Next highest-value: the touchscreen slice
-(TOUCHSCREEN_XIAOMI_TOUCHFEATURE is in sm8250-common; pipa uses himax HX83121 + novatek) or the
-power/supply charger slice. Verify each slice builds before committing.
+TOUCH: the other 9 boards' panel-touch drivers are NOT in the pipa drop. PULLED each board's
+newest OEM drop (micode: alioth-r, lmi-q, munch-s, cas-q, psyche-r, dagu-s; cmi-r/umi-q already
+had) and MAPPED every board's DT compatible to its driver dir + verified drop quality (see
+notes/drivers.md "TOUCH drivers for the other 9 boards"). Ready to import them one at a time with
+the nt36532 pattern (blind import+clang-format commit, then clang-22 compat-fix commit). Order
+suggestion: st (5 boards) / focaltech (3) / goodix (2) / hxchipset (dagu, needs CRLF+Kconfig '+'
+repair). Resolve st-vs-fts_521 and focaltech_spi-vs-3658u per board via that board's defconfig.
+
+Then: charger stack, keyboard, leds, fingerprint, remaining misc; D1 usb_dagu repair; D2
+camera/display extraction; 12-board config (D3); full kernel build; skill improvements.
 
 ## Decisions from the user (RESOLVED)
 
