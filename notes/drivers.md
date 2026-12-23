@@ -139,6 +139,31 @@ COMPLICATIONS found when starting the panel-driver imports (plan for these):
 
 ## TOUCH subsystem — status (verified via per-board DT compatibles, not names)
 
+IMPORT STATUS (this session):
+- LANDED + BUILDING: nt36532 (novatek: pipa/apollo/elish/enuma), xiaomi touch feature,
+  drm_notifier_mi, goodix_driver_gt9886 (gt9889: thyme/umi variant; alioth-r-oss).
+- IMPORTED, gated OFF, NEEDS FIXES: fts_521 (ST FTS V521: cas/cmi/umi/thyme st,fts). Fix backlog:
+  * BTN_INFO undeclared -> Xiaomi adds `#define BTN_INFO 0x152` to the BASE uapi
+    include/uapi/linux/input-event-codes.h (absent in our base). This is a base-uapi guarded
+    addition (PATTERN: some touch/input drivers need Xiaomi's input-event-codes additions -
+    check the drop's include/uapi/linux/input-event-codes.h diff and add the missing BTN_* as
+    guarded additions to the base header).
+  * fod_down (struct fts_ts_info) is under `#ifdef CONFIG_TOUCHSCREEN_FOD`; gesture_type/
+    gesture_cmd/fod_up under GESTURE_MODE - the referencing code isn't equally guarded, so
+    enable CONFIG_TOUCHSCREEN_FOD (+ whatever defines GESTURE_MODE) OR reconcile the guards.
+  * -Wfortify-source: sscanf dest size 100 vs %100s (needs 101), snprintf size arg 4096 vs 32-byte
+    dest (fts.c ~2471, ~227, fts_proc.c ~485) - real sizing bugs to fix.
+  * -Wstrict-prototypes: fts_lib/ftsIO.c ~104,117 empty () -> (void).
+- REMAINING to import: fts_spi (psyche st,spi; TOUCHSCREEN_ST_FTS_V521_SPI; likely same BTN_INFO/
+  fortify issues as fts_521), focaltech_spi (alioth focaltech,fts; CONFIG_TOUCHSCREEN_FOCALTECH;
+  NESTED subdirs + fw .i files), focaltech_touch (lmi focaltech,focal), focaltech_3658u (munch -
+  confirm vs focaltech_spi via munch defconfig), hxchipset (dagu himax,hxcommon; REPAIR CRLF +
+  strip '+' from Kconfig first). st/ (TOUCHSCREEN_ST_I2C) is NOT used by our boards - skip.
+- Kconfig dedup: nt36532 + focaltech define TOUCHSCREEN_SUPPORT_NEW_GAME_MODE. fts_521/goodix do
+  NOT. When focaltech lands, hoist SUPPORT_NEW_GAME_MODE to one Kconfig (or it warns on redefine).
+- Board configs (D3) must set each board's touch CONFIG (ST_FTS_V521, FOCALTECH, GOODIX_GTX8,
+  NT36532_HOSTDL_SPI, etc.) - none set yet except pipa (NT36532); the others are gated off.
+
 Per-board touch controller from the overlay DTs:
 - novatek,NVT-ts-spi -> nt36532 driver: apollo, elish, enuma, pipa. DONE (nt36532 imported).
 - focaltech,fts / focaltech,focal: alioth, lmi, munch.

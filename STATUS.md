@@ -106,16 +106,13 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
 
 ## Next immediate step
 
-TOUCH: the other 9 boards' panel-touch drivers are NOT in the pipa drop. PULLED each board's
-newest OEM drop (micode: alioth-r, lmi-q, munch-s, cas-q, psyche-r, dagu-s; cmi-r/umi-q already
-had) and MAPPED every board's DT compatible to its driver dir + verified drop quality (see
-notes/drivers.md "TOUCH drivers for the other 9 boards"). Ready to import them one at a time with
-the nt36532 pattern (blind import+clang-format commit, then clang-22 compat-fix commit). Order
-suggestion: st (5 boards) / focaltech (3) / goodix (2) / hxchipset (dagu, needs CRLF+Kconfig '+'
-repair). Resolve st-vs-fts_521 and focaltech_spi-vs-3658u per board via that board's defconfig.
-
-Then: charger stack, keyboard, leds, fingerprint, remaining misc; D1 usb_dagu repair; D2
-camera/display extraction; 12-board config (D3); full kernel build; skill improvements.
+TOUCH import in progress (see notes/drivers.md "TOUCH subsystem — status" for the full backlog):
+- BUILDING: nt36532 (novatek), xiaomi feature, drm_notifier_mi, goodix GTx8 (gt9889).
+- fts_521 (ST, cas/cmi/umi/thyme) IMPORTED but gated OFF + needs fixes (BTN_INFO base-uapi add,
+  FOD/GESTURE guards, fortify-source, strict-prototypes) - backlog documented.
+- REMAINING: fts_spi (psyche), focaltech_spi/_touch/_3658u (alioth/lmi/munch), hxchipset (dagu,
+  repair CRLF+Kconfig). Resolve focaltech_spi-vs-3658u for munch + Kconfig dedup
+  (SUPPORT_NEW_GAME_MODE) when focaltech lands. Board configs (D3) must enable each touch CONFIG.
 
 ## Decisions from the user (RESOLVED)
 
