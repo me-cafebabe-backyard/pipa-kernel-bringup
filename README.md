@@ -88,6 +88,11 @@ Ideally, `git diff` should show only additions, not deletions.
 - Do NOT start AOSP build.
 - Nothing in this repository should be mentioned in nor imported to the kernel source repository.
 - When you're confused about something, save it as note, skip it, and ask the user about it in the end. Correctness is more important.
+- Re-read the relevant skills and these notes whenever you no longer hold their full content in
+  memory - this happens commonly after context compaction. Do not rely on a stale/summarized memory
+  of a skill or note; re-read it before acting on it.
+- Keeping the Makefile `obj-*` order is sometimes important: some drivers expect the hardware state
+  left by a previously-loaded driver. Preserve the OEM drop's driver order when wiring the build.
 
 ## Paths on cafe-ws host
 
