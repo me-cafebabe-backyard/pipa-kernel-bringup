@@ -56,13 +56,13 @@ The directory structure inside it
 should follow the kernel's directory structure, for example,
 `drivers/...` -> `techpack/xiaomi-sm8250/drivers/...`.
 
-Format every imported C source files using `clang-format` with
-the profile `.clang-format` at kernel repository root.
+For every added driver, do the import AND the `clang-format` pass in the FIRST
+commit (format with the profile `.clang-format` at kernel repository root),
+leaving the copyright/attribution headers untouched (never touch those headers).
 
-Do import and format in the same commit.
-
-Don't make any behavioral changes in the initial import commit,
-do these as separate commits.
+Make code changes — including build/toolchain-compat fixes — in LATER commits,
+not folded into the import commit. Keep the import commit free of code changes
+so it stays a clean snapshot of what the drop shipped (post-format).
 
 ### Code modifications
 
