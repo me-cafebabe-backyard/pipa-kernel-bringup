@@ -96,8 +96,9 @@ variants live here). Verify each board's charger CONFIG resolves.
 ## TOUCH drivers for the other 9 boards - pulled from each board's newest OEM drop
 
 Fetched into android-4.19 (micode remote): alioth-r-oss, lmi-q-oss, munch-s-oss, cas-q-oss,
-psyche-r-oss, dagu-s-oss (+ already had cmi-r-oss, umi-q-oss, pipa-t-oss). No MiCode drop exists
-for thyme or enuma (enuma=novatek, covered by nt36532; thyme=Mi 10S, shares umi's st/goodix).
+psyche-r-oss, dagu-s-oss (+ already had cmi-r-oss, umi-q-oss, pipa-t-oss). No dedicated MiCode drop for thyme or enuma: per the user, thyme's
+sources are in alioth-r-oss, and enuma's are in elish (elish-r-oss). enuma=novatek (covered by
+nt36532); thyme's st+goodix come from alioth-r-oss.
 
 Board -> DT compatible -> driver dir (in that board's drop) -> drop:
 - dagu  -> himax,hxcommon   -> touchscreen/hxchipset (16 files, 19k lines; has himax_ic_HX83121) -> dagu-s-oss
