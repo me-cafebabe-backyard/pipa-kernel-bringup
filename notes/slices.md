@@ -43,13 +43,23 @@ arch/arm64 13M, security/selinux 8M, net/ipv4 10M, fs/fuse 6M, lib/lz4 4M, fs/ps
 Many of these are Xiaomi backports/tweaks already present (newer) in the LineageOS base ->
 verify each against base before carrying; most will be DROP or minimal guarded add.
 
-## Explicitly DROP (kernel-rebasing "leave these out")
+## Drop candidates — VERIFY against the DT, do NOT judge by name (user correction)
 
-- CAF/XR features not on these devices (see config removals: WIL6210, MSM_11AD, WIGIG,
-  XR_SMRTVWR, MEMORY_HOTPLUG, NVM_PBLK, APPARMOR, ESOC, HID_PLAYSTATION, USB_SERIAL_*,
-  AQFWD, PINCTRL_SX150X, CH101_I2C, ADS7052, ARM_DSU_PMU, etc.) — express as fragment disables.
-- Xiaomi framework-only optimizations, verbose logging, style-only churn, debug-only code.
-- sm7250 device bits (monet/picasso/vangogh) — wrong SoC.
+Method (corrected): default to BLIND IMPORT first, then fix/prune later. Never drop a driver
+or feature just because its name looks unused. Confirm a board actually uses it (or not) from
+its device tree (node/compatible/status, the overlay dtbos we built) and its config. Importing
+something unused is cheap and reversible; wrongly dropping something the device needs is a
+correctness bug. So: import the drop's drivers, then reconcile.
+
+- CAF/XR-ish features (WIL6210, MSM_11AD, WIGIG, XR_SMRTVWR, MEMORY_HOTPLUG, NVM_PBLK,
+  APPARMOR, ESOC, HID_PLAYSTATION, USB_SERIAL_*, AQFWD, PINCTRL_SX150X, CH101_I2C, ADS7052,
+  ARM_DSU_PMU): Xiaomi's own pipa_user_defconfig disables these, which is evidence, but still
+  confirm per board via DT/config before treating any as dropped. Config-level disables live in
+  the fragments (done for common/pipa); they are not a reason to skip importing a driver.
+- sm7250 bits (monet/picasso/vangogh): the ONE firm exclusion — wrong SoC for this sm8250 tree
+  (excluded by SoC, not by a name guess).
+- "framework-only optimizations / verbose logging / style-only / debug-only": do NOT pre-drop
+  these by category. Import, then judge against the DT/behavior during the fix pass.
 
 ## Open decisions -> questions for user (STATUS.md)
 

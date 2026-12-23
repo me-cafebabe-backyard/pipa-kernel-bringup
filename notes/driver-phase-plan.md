@@ -152,13 +152,16 @@ base has NEWER CAF. Clone matching CAF techpack repos at the drop's tag to diff 
 delta; carry only per-device panel/sensor nodes (mostly DT, already in the overlay dtbos) and
 any driver the base lacks. Do NOT import wholesale.
 
-VERIFY-then-mostly-DROP (base likely newer): drivers/staging/erofs (27 A, renames),
-fs/f2fs (22 M), include/linux (40 M), drivers/gpu (25 M), drivers/soc (19 M), kernel/sched
-(14 M), net/*, security/selinux (8 M), fs/fuse, lib/lz4, fs/pstore. These are Xiaomi
-backports/tweaks; check each against base before carrying - most DROP or minimal guarded add.
+VERIFY-then-decide (base likely newer; do NOT drop by name - blind import or diff the base,
+then reconcile): drivers/staging/erofs (27 A, renames), fs/f2fs (22 M), include/linux (40 M),
+drivers/gpu (25 M), drivers/soc (19 M), kernel/sched (14 M), net/*, security/selinux (8 M),
+fs/fuse, lib/lz4, fs/pstore. Many are Xiaomi backports/tweaks the base may already have newer -
+diff against base, carry as guarded additions what the device needs.
 
-DROP (kernel-rebasing "leave out"): CAF/XR features not on these boards, framework-only
-optimizations, verbose logging, style-only churn, debug-only, sm7250 (monet/picasso/vangogh).
+DROP-candidates (kernel-rebasing "leave out") - but per the user correction, VERIFY against the
+DT/config first and prefer blind-import-then-fix over pre-dropping by name/category: CAF/XR
+features, framework-only optimizations, verbose logging, style-only churn, debug-only code. The
+one firm exclusion is sm7250 (monet/picasso/vangogh) - wrong SoC, not a name guess.
 
 ## Config reconciliation (D3) - do WITH the driver import
 
