@@ -162,9 +162,21 @@ IMPORT STATUS (this session):
   `static bool expert_mode`; needs FOD + SUPPORT_NEW_GAME_MODE), focaltech_spi (alioth focaltech,fts;
   nested focaltech_flash//focaltech_test//include/firmware; 1 (void) fix; its Kconfig re-defines
   SUPPORT_NEW_GAME_MODE identically to nt36532 -> kconfig merges silently, NO dedup needed).
-- REMAINING to import: focaltech_touch (lmi focaltech,focal), focaltech_3658u (munch, confirmed via
-  munch defconfig CONFIG_TOUCHSCREEN_FOCALTECH_3658U=y), hxchipset (dagu himax,hxcommon; REPAIR CRLF +
-  strip '+' from Kconfig first). st/ (TOUCHSCREEN_ST_I2C) NOT used by our boards - skip.
+- REMAINING to import: hxchipset (dagu himax,hxcommon; REPAIR CRLF + strip '+' from Kconfig first).
+  st/ (TOUCHSCREEN_ST_I2C) NOT used by our boards - skip.
+- IMPORTED, gated OFF, NEED FIXES: focaltech_touch (lmi, CONFIG_TOUCHSCREEN_FTS) + focaltech_3658u
+  (munch, CONFIG_TOUCHSCREEN_FOCALTECH_3658U). Fix backlog:
+  * Need CONFIG_TOUCHSCREEN_FTS_FOD enabled (fod_status/finger_in_fod/fod_finger_skip/
+    point_id_changed struct fields are guarded by it) - lmi/munch are FOD phones.
+  * ~20+ -Wfortify-source errors EACH: `snprintf(<small local array>, PAGE_SIZE, ...)` where the
+    array is 25/30/128/256 bytes (focaltech_ex_fun.c ~150/866/912, focaltech_flash.c ~1599,
+    focaltech_test/focaltech_test.c ~1564/1670, focaltech_test/focaltech_test_detail_threshold.c
+    many). FIX each flagged site to sizeof(<dest>) - DO NOT blanket-replace snprintf(...,PAGE_SIZE,)
+    because sysfs .show callbacks legitimately pass PAGE_SIZE with a pointer buf (sizeof would be 8
+    and truncate). Only the fortify-flagged sites (known-size small arrays) are bugs.
+  * focaltech_core.c ~865 unused variable 'reg_value' (-Wunused-variable).
+  * focaltech_spi (alioth) by contrast built with just 1 (void) fix - the FTS/3658u variants are
+    the messier ones.
 - Kconfig dedup: nt36532 + focaltech define TOUCHSCREEN_SUPPORT_NEW_GAME_MODE. fts_521/goodix do
   NOT. When focaltech lands, hoist SUPPORT_NEW_GAME_MODE to one Kconfig (or it warns on redefine).
 - Board configs (D3) must set each board's touch CONFIG (ST_FTS_V521, ST_FTS_V521_SPI, FOCALTECH,
