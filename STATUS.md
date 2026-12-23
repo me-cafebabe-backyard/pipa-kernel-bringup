@@ -119,8 +119,14 @@ TOUCH subsystem (see notes/drivers.md "TOUCH subsystem — status" for the full 
   never build all panel drivers together. Board configs (D3) set each board's touch driver + FOD +
   the matching NEW_GAME_MODE.
 
-Then: charger stack, keyboard, leds, fingerprint, remaining misc; D1 usb_dagu repair; D2
-camera/display extraction; 12-board config (D3); full kernel build; skill improvements.
+Then (NEXT BIG STAGE, deferred to a new session per the user): MODIFICATIONS TO EXISTING drivers -
+the audio/camera/display/video techpacks and the 590 modified base files. These are Xiaomi's edits
+to drivers the base ALREADY has (reconcile + guarded-add, NOT fresh imports). techpack/* are
+normally separate companion repos (LineageOS integrates them in-tree; the pipa drop flattens
+camera/display/video but NOT audio). AUDIO is the notable gap: it is NOT in the pipa kernel drop at
+all - fetch the companion `vendor_qcom_opensource_audio-kernel` (pipa-t-oss). Full method +
+per-component plan in notes/drivers.md "STAGE: modifications to EXISTING drivers". Only after that:
+D1 usb_dagu repair, charger qcom/ reconcile, then D3 12-board configs, full kernel build, skills.
 
 ## Decisions from the user (RESOLVED)
 

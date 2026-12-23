@@ -219,6 +219,53 @@ drivers/config only for pipa + what shares pipa's novatek touch).
 - pipa.config carries leftover TOUCHSCREEN_HIMAX_* symbols (OEM pipa_user_defconfig had them) but
   pipa's DT uses novatek; they are inert (no Kconfig imported) - harmless, note for cleanup.
 
+## STAGE: modifications to EXISTING drivers (audio / camera / display / base) - NOT YET STARTED
+
+This is a first-class stage, separate from the new-driver techpack imports above. The delta has
+590 MODIFIED base files plus the wholesale-re-added techpacks; these are Xiaomi's edits to
+drivers the base ALREADY has, so they are reconcile-and-guarded-add work, not fresh imports.
+Do this in a dedicated session. Approach per component:
+
+Method to isolate Xiaomi's real changes (the drop mixes them with an OLD CAF baseline):
+NOTE: techpack/{audio,camera,display,video} are each normally SEPARATE companion repos
+(`vendor_qcom_opensource_{audio,camera}-kernel`, display/video equivalents). LineageOS integrates
+them into the kernel repo (base lineage-20 has all four in-tree). The pipa kernel drop flattens
+camera/display/video in-tree but NOT audio (audio stays in its companion). So the source of
+Xiaomi's changes per component is either the drop's flattened copy or the companion repo.
+1. Get the CAF baseline for the component at the drop's tag (LA.UM.9.12.r1-13300-SMxx50): clone the
+   matching CLO/CAF or MiCode companion repo (user approved cloning whatever is needed).
+2. `git diff <CAF baseline> <drop's or companion's version>` -> Xiaomi's device delta for it.
+3. Apply that delta onto OUR base's NEWER in-tree version (lineage-20) as preprocessor-guarded,
+   additions-only edits (keep base newer CAF per D2; do NOT downgrade to the drop's old CAF).
+4. Much per-device config already lives in the imported overlay DTs (audio/camera/display dtsi).
+
+- AUDIO: NOT in the pipa kernel drop (0 files). Xiaomi's audio is in the COMPANION repo
+  `vendor_qcom_opensource_audio-kernel` (branch pipa-t-oss) - FETCH it (that is the source of both
+  Xiaomi's audio and, at the CAF tag, the baseline). Base lineage-20 has techpack/audio in-tree
+  (456 files, newer CAF). Extract Xiaomi's audio driver changes and apply guarded to base audio.
+  pipa's audio DT (xiaomi/pipa/pipa-audio-overlay.dtsi) is ALREADY imported; other boards' audio
+  overlays too.
+- CAMERA: flattened in the kernel drop (techpack/camera 386 A = old CAF + Xiaomi sensor/per-device
+  bits). Base has newer CAF camera in-tree (393). Baseline = camera-kernel companion at the CAF tag.
+  Diff, extract Xiaomi's per-device sensor drivers + tweaks, apply guarded to base camera.
+  Per-device camera DT (pipa-sm8250-camera-board/sensor-mtp.dtsi etc.) ALREADY imported.
+- DISPLAY: flattened in the drop (techpack/display 289 A). Base newer CAF display in-tree (278).
+  Baseline = display companion at the CAF tag. Same method. Panel config is in the imported DTs.
+  Xiaomi display driver changes (e.g. the mi_drm_notifier_call_chain callers, panel/backlight
+  tweaks) go here - drm_notifier_mi (imported) is the notifier the display side must call.
+- VIDEO: flattened in the drop (techpack/video 52 A). Base newer CAF video in-tree. Likely mostly
+  CAF; extract only real Xiaomi deltas (baseline = video companion at the CAF tag).
+- OTHER MODIFIED base files (guarded-edit candidates; diff drop-vs-parent, keep what base lacks):
+  drivers/usb 157 (= D1 usb_dagu repair), include/linux 40, drivers/staging 25 (erofs - base newer),
+  drivers/gpu 25, fs/f2fs 22, drivers/soc 19, drivers/power 19 (charger qcom/ - see charger slice),
+  kernel/sched 14, arch/arm64 13, drivers/media 11, net/ipv4 10, include/uapi 9 (BTN_INFO done;
+  check for others), drivers/scsi 9, drivers/input 9, security/selinux 8, fs/fuse 6, drivers/tty 6,
+  drivers/char 6, drivers/android 6, lib/lz4 4, fs/pstore 4, drivers/cpufreq 4. Many are CAF-version
+  noise or backports the base already has newer - verify each against base before carrying.
+
+STATUS: NOT STARTED (deferred to a new session per the user). Touch (new-driver imports) is done;
+this modification stage is the next big one, then D1 usb_dagu, then charger, then D3 configs.
+
 ## Remaining slices (non-touch), same import pattern
 
 - power/supply charger (BIGGEST): qcom/ MODIFIED base files -> reconcile onto base newer qcom/
