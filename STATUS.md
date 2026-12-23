@@ -106,13 +106,21 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
 
 ## Next immediate step
 
-TOUCH import in progress (see notes/drivers.md "TOUCH subsystem — status" for the full backlog):
-- BUILDING: nt36532 (novatek), xiaomi feature, drm_notifier_mi, goodix GTx8 (gt9889).
-- fts_521 (ST, cas/cmi/umi/thyme) IMPORTED but gated OFF + needs fixes (BTN_INFO base-uapi add,
-  FOD/GESTURE guards, fortify-source, strict-prototypes) - backlog documented.
-- REMAINING: fts_spi (psyche), focaltech_spi/_touch/_3658u (alioth/lmi/munch), hxchipset (dagu,
-  repair CRLF+Kconfig). Resolve focaltech_spi-vs-3658u for munch + Kconfig dedup
-  (SUPPORT_NEW_GAME_MODE) when focaltech lands. Board configs (D3) must enable each touch CONFIG.
+TOUCH subsystem (see notes/drivers.md "TOUCH subsystem — status" for the full backlog):
+- BUILDING (verified per-board): nt36532 (novatek: pipa/apollo/elish/enuma), xiaomi feature,
+  drm_notifier_mi, goodix GTx8 (thyme/umi gt9889), fts_521 (ST I2C: cas/cmi/umi/thyme), fts_spi
+  (ST SPI: psyche), focaltech_spi (alioth). Base uapi BTN_INFO added (guarded).
+- IMPORTED, gated OFF, NEED FIXES: focaltech_touch (lmi) + focaltech_3658u (munch) - need
+  CONFIG_TOUCHSCREEN_FTS_FOD + ~20 targeted -Wfortify-source snprintf fixes each (sizeof(dest),
+  NOT a blanket PAGE_SIZE replace - sysfs .show callbacks legitimately use PAGE_SIZE) + an
+  unused-var fix. Backlog documented in notes/drivers.md.
+- REMAINING: hxchipset (dagu himax; REPAIR CRLF + strip '+' from its Kconfig first).
+- KEY: SUPPORT_NEW_GAME_MODE is PER-BOARD (fts_521 needs OFF, nt36532/fts_spi/focaltech need ON) -
+  never build all panel drivers together. Board configs (D3) set each board's touch driver + FOD +
+  the matching NEW_GAME_MODE.
+
+Then: charger stack, keyboard, leds, fingerprint, remaining misc; D1 usb_dagu repair; D2
+camera/display extraction; 12-board config (D3); full kernel build; skill improvements.
 
 ## Decisions from the user (RESOLVED)
 

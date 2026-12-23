@@ -180,8 +180,17 @@ IMPORT STATUS (this session):
 - Kconfig dedup: nt36532 + focaltech define TOUCHSCREEN_SUPPORT_NEW_GAME_MODE. fts_521/goodix do
   NOT. When focaltech lands, hoist SUPPORT_NEW_GAME_MODE to one Kconfig (or it warns on redefine).
 - Board configs (D3) must set each board's touch CONFIG (ST_FTS_V521, ST_FTS_V521_SPI, FOCALTECH,
-  GOODIX_GTX8, NT36532_HOSTDL_SPI, TOUCHSCREEN_FOD, etc.) - none set yet except pipa (NT36532);
-  the others are gated off until D3.
+  GOODIX_GTX8, NT36532_HOSTDL_SPI, TOUCHSCREEN_FOD/FTS_FOD, etc.) - none set yet except pipa
+  (NT36532); the others are gated off until D3.
+- CRITICAL per-board constraint: CONFIG_TOUCHSCREEN_SUPPORT_NEW_GAME_MODE flips the enum MODE_TYPE
+  in xiaomi_touch.h between {Touch_Aim_Sensitivity,Tap_Stability,Expert_Mode} (ON) and
+  {Touch_Wgh_Min,Max,Step} (OFF). Different panel drivers use different branches:
+  fts_521 (cas, from cas-q-oss) uses Touch_Wgh_* -> needs it OFF; fts_spi (psyche), nt36532 (pipa),
+  focaltech_spi (alioth) use Touch_Aim_* -> need it ON. So it is a PER-BOARD setting: never enable
+  all panel drivers + NEW_GAME_MODE in one config (fts_521 then fails on Touch_Wgh_*). A real
+  board build enables only its own panel driver + the matching NEW_GAME_MODE. VERIFIED: the pipa
+  config (common+pipa) builds exactly pipa's 10 objects + dtbo, exit 0. Each other driver was
+  verified to build individually with its own correct config (see per-slice commits).
 
 Per-board touch controller from the overlay DTs:
 - novatek,NVT-ts-spi -> nt36532 driver: apollo, elish, enuma, pipa. DONE (nt36532 imported).
