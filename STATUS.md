@@ -73,13 +73,15 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
       (jeita-step-cfg-k81, umi battery data) live beside the common dtsi. Import tool:
       `tools/import_dt.py` (this repo). Per-board inventory in `notes/dt-replication.md`.
 - [x] DRIVER PHASE STARTED. techpack/xiaomi-sm8250 established (Kbuild auto-detect, top-level
-      Makefile LINUXINCLUDE for its include/linux headers, Kconfig wired from techpack/Kconfig).
-      4 slices landed and BUILDING (verified together with the pipa dtbo, exit 0):
-      * aw8697 haptic (drivers/input/misc/aw8697_haptic) + mmhardware_others dep (drivers/misc)
+      Makefile LINUXINCLUDE for its include/{linux,drm} headers, Kconfig wired from techpack/Kconfig).
+      5 driver slices landed and BUILDING (whole techpack = 10 objects + pipa dtbo, exit 0):
+      * aw8697 haptic (drivers/input/misc) + mmhardware_others dep (drivers/misc)
       * xlogchar (drivers/char) - builds clean
-      * xiaomi touch feature (drivers/input/touchscreen/xiaomi) - TOUCHFEATURE + NEW_PEN
-      Each = import+clang-format commit, then a separate clang-22 compat-fix commit where needed
-      (-Wpointer-to-int-cast, -Wstrict-prototypes ()->(void)). Rule + patterns in driver-phase-plan.md.
+      * xiaomi touch feature (drivers/input/touchscreen/xiaomi) - (void) compat fix
+      * drm_notifier_mi (drivers/gpu/drm) - MI DRM blank notifier, gated by MACH_XIAOMI_SM8250
+      * nt36532 panel touch (drivers/input/touchscreen/nt36532) - 3 (void) compat fixes
+      Commit rule: import+clang-format first commit, clang-22 compat fixes separate. Patterns in
+      driver-phase-plan.md (-Wpointer-to-int-cast, -Wstrict-prototypes ()->(void)).
 - [ ] Remaining driver slices: touchscreen (himax/novatek/touchfeature - common+pipa), power/
       supply charger (qcom/ MODIFIED base files -> guarded reconcile; per-device maxim_pipa/
       cas_qcom/ti/maxim dirs -> import), keyboard nano_8030_v2, leds aw2015/aw22xxx, other misc.

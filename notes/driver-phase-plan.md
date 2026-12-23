@@ -49,6 +49,16 @@ Confirmed mechanics (reuse for every driver slice):
 - drivers/char/xlogchar - log char dev (builds clean, no compat fix needed).
 - drivers/input/touchscreen/xiaomi - Xiaomi touch feature layer (TOUCHFEATURE +
   NEW_PEN_CONNECT_STRATEGY; common to all boards). Needed the (void) compat fix.
+- drivers/gpu/drm/drm_notifier_mi (+ include/drm/drm_notifier_mi.h) - MI DRM blank
+  notifier the panel touch drivers register with; gated by CONFIG_MACH_XIAOMI_SM8250;
+  builds clean. Part of core drm-y in the drop; base lacks the symbols.
+- drivers/input/touchscreen/nt36532 - Novatek panel touch (pipa; NT36532_HOSTDL_SPI +
+  SUPPORT_NEW_GAME_MODE). 4 objects. Needed 3 (void) compat fixes. Uses the touch
+  feature layer via "../xiaomi/xiaomi_touch.h" (resolves via mirrored layout) and
+  drm_notifier_mi via <drm/drm_notifier_mi.h> under CONFIG_DRM_PANEL. NOTE: the
+  #elif CONFIG_DRM_MSM branch's <linux/msm_drm_notify.h> is dead (CONFIG_DRM_PANEL=y).
+
+VERIFIED: whole techpack/xiaomi-sm8250 (10 objects) + pipa dtbo build together, exit 0.
 
 - Build one slice: `make O=$OUT ARCH=arm64 LLVM=1 LLVM_IAS=1 -j$(nproc) \
   techpack/xiaomi-sm8250/drivers/<...>/<leaf>/` after enabling its CONFIG via the
