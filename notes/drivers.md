@@ -158,11 +158,13 @@ IMPORT STATUS (this session):
 - PATTERN for ST/input drivers: expect the BTN_INFO-style base-uapi additions (check the drop's
   include/uapi/linux/input-event-codes.h diff vs base, add missing BTN_*/KEY_*/SW_* guarded),
   -Wfortify-source (sscanf/snprintf sizing) and -Wstrict-prototypes (() -> (void)).
-- REMAINING to import: fts_spi (psyche st,spi; TOUCHSCREEN_ST_FTS_V521_SPI; expect same fixes as
-  fts_521), focaltech_spi (alioth focaltech,fts; CONFIG_TOUCHSCREEN_FOCALTECH; NESTED subdirs +
-  fw .i files), focaltech_touch (lmi focaltech,focal), focaltech_3658u (munch - confirm vs
-  focaltech_spi via munch defconfig), hxchipset (dagu himax,hxcommon; REPAIR CRLF + strip '+' from
-  Kconfig first). st/ (TOUCHSCREEN_ST_I2C) NOT used by our boards - skip.
+- LANDED too: fts_spi (psyche st,spi; needed same fortify/prototype fixes + an implicit-int
+  `static bool expert_mode`; needs FOD + SUPPORT_NEW_GAME_MODE), focaltech_spi (alioth focaltech,fts;
+  nested focaltech_flash//focaltech_test//include/firmware; 1 (void) fix; its Kconfig re-defines
+  SUPPORT_NEW_GAME_MODE identically to nt36532 -> kconfig merges silently, NO dedup needed).
+- REMAINING to import: focaltech_touch (lmi focaltech,focal), focaltech_3658u (munch, confirmed via
+  munch defconfig CONFIG_TOUCHSCREEN_FOCALTECH_3658U=y), hxchipset (dagu himax,hxcommon; REPAIR CRLF +
+  strip '+' from Kconfig first). st/ (TOUCHSCREEN_ST_I2C) NOT used by our boards - skip.
 - Kconfig dedup: nt36532 + focaltech define TOUCHSCREEN_SUPPORT_NEW_GAME_MODE. fts_521/goodix do
   NOT. When focaltech lands, hoist SUPPORT_NEW_GAME_MODE to one Kconfig (or it warns on redefine).
 - Board configs (D3) must set each board's touch CONFIG (ST_FTS_V521, ST_FTS_V521_SPI, FOCALTECH,
