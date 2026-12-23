@@ -51,7 +51,8 @@ Put our overlayed device trees at `arch/arm64/boot/dts/vendor/qcom/xiaomi`.
 ### New source files
 
 Create a new techpack module at `techpack/xiaomi-sm8250` to hold
-as many as possible added drivers. The directory structure inside it
+as many as possible added drivers with its headers.
+The directory structure inside it
 should follow the kernel's directory structure, for example,
 `drivers/...` -> `techpack/xiaomi-sm8250/drivers/...`.
 
