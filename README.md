@@ -34,6 +34,18 @@ Follow the styles in the existing Xiaomi SM8250 kernel, unless this section says
 
 The kernel repository should contain everything needed, and should not depend on any additional repositories.
 
+### Sourcing device-specific drivers
+
+The `pipa-t-oss` drop is pipa-centric: it ships device-specific drivers only for
+pipa and the boards that share its hardware (e.g. the novatek touch of
+apollo/elish/enuma). A driver another board needs but this drop lacks (verified
+via that board's device tree, not by name) must be pulled from THAT board's own
+OEM drop. Prefer the NEWEST OEM drop for each board (MiCode
+`Xiaomi_Kernel_OpenSource` branch `<codename>-<letter>-oss`; the highest letter
+is the newest). Some boards have no drop at all (e.g. thyme, enuma) - then reuse
+the closest sibling's driver (thyme shares umi's st/goodix family) or leave it a
+documented gap.
+
 ### Kernel config
 
 Use `vendor/kona-perf_defconfig`, but don't modify it.
