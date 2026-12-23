@@ -123,6 +123,19 @@ NOTE goodix,gt9889 (thyme/umi): umi-q-oss has NO goodix dir; goodix_driver_gt988
 cmi-r-oss/alioth-r-oss/psyche-r-oss and its of_match covers gt9886+gt9889+gt5863 - confirm the
 right source drop for thyme/umi's gt9889 at import time (thyme has no drop of its own).
 
+COMPLICATIONS found when starting the panel-driver imports (plan for these):
+- DUPLICATE Kconfig SYMBOLS across touch drivers: TOUCHSCREEN_SUPPORT_NEW_GAME_MODE is defined
+  by BOTH nt36532/Kconfig (already imported) and focaltech_spi/Kconfig (and likely st/goodix).
+  Sourcing several of them -> "symbol redefined". FIX: when importing 2+ panel drivers, hoist the
+  shared symbols into ONE place (e.g. the xiaomi touch-feature Kconfig or a shared touch Kconfig)
+  and strip the duplicate `config` stanzas from the per-driver Kconfigs (keep only each driver's
+  own unique symbols). Verify with a merge_config + olddefconfig (redefinition warns).
+- focaltech_spi has NESTED subdirs (multiple Makefiles: focaltech_test/, firmware dirs, .i fw
+  files) and builds one focaltech_touch.o from many objects - more wiring than nt36532.
+- Each panel driver still needs the clang-22 compat pass (expect many -Wstrict-prototypes).
+- alioth defconfig confirms CONFIG_TOUCHSCREEN_FOCALTECH=y (focaltech_spi builds focaltech_touch.o
+  gated by it) - so the symbol is TOUCHSCREEN_FOCALTECH even though the dir is focaltech_spi.
+
 ## TOUCH subsystem — status (verified via per-board DT compatibles, not names)
 
 Per-board touch controller from the overlay DTs:
