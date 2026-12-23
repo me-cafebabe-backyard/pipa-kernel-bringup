@@ -1,5 +1,52 @@
 # Driver phase plan (the core hardware-enablement work)
 
+## CONFIRMED techpack import pattern (aw8697_haptic is the landed reference)
+
+Two commits landed: `techpack: xiaomi-sm8250: Add techpack and import aw8697
+haptic` (faithful import + clang-format + wiring) and `...: aw8697: Fix
+pointer-to-int cast for clang` (toolchain-compat fix, separate per task rule).
+
+Confirmed mechanics (reuse for every driver slice):
+- Driver dirs go at `techpack/xiaomi-sm8250/drivers/<subsys>/<...>` mirroring the
+  kernel path. The leaf keeps its own imported `Kconfig` + `Makefile`.
+- `techpack/Kbuild` auto-globs `techpack/*/` into obj-y, so the new dir is picked
+  up automatically. `techpack/xiaomi-sm8250/Makefile` descends with
+  `obj-$(CONFIG_<driver>) += drivers/<...>/<leaf>/` (MULTI-LEVEL obj-y descent
+  WORKS - kbuild compiles the leaf; no intermediate Makefiles needed).
+- `techpack/xiaomi-sm8250/Kconfig` does `source "techpack/xiaomi-sm8250/drivers/<...>/<leaf>/Kconfig"`;
+  `techpack/Kconfig` sources `techpack/xiaomi-sm8250/Kconfig` (additions-only).
+- Headers the drivers include as `<linux/foo.h>` are mirrored under
+  `techpack/xiaomi-sm8250/include/linux/foo.h`. The include path is added in the
+  TOP-LEVEL Makefile right after the `LINUXINCLUDE :=` block (line ~444):
+  `LINUXINCLUDE += -I$(srctree)/techpack/xiaomi-sm8250/include`.
+  IMPORTANT: `subdir-ccflags-y`/`LINUXINCLUDE +=` inside the techpack Makefile do
+  NOT propagate to the multi-level-descended leaf; only the top-level Makefile
+  edit works (same mechanism the msm8937/sdm439 xiaomi techpacks use). It is
+  unconditional (CONFIG_* is not loaded until auto.conf at Makefile:638, after
+  LINUXINCLUDE at 439); an unused -I is a harmless no-op.
+- clang-format: use `prebuilts/clang/host/linux-x86/clang-r584948/bin/clang-format`
+  (the r584948b one is NOT executable - packaging quirk; do not chmod prebuilts).
+  Run `clang-format -i --style=file <c/h files>` (kernel-root .clang-format).
+  Format .c AND .h. Macro backslash continuations survive (get re-aligned).
+- Expect clang-22 toolchain-compat errors on these older OEM drivers (OEM built
+  with clang-12/r416183b). aw8697 needed ONE: `-Wpointer-to-int-cast` in a debug
+  printk (`(int)ptr` + `%d` -> `ptr` + `%p`). Fix each as its own commit.
+- Build one slice: `make O=$OUT ARCH=arm64 LLVM=1 LLVM_IAS=1 -j$(nproc) \
+  techpack/xiaomi-sm8250/drivers/<...>/<leaf>/` after enabling its CONFIG via the
+  board fragment + olddefconfig.
+
+## Driver interdependencies (discovered)
+
+- aw8697_haptic -> `register_otherkobj_under_mmsysfs()` (EXPORT_SYMBOL) from
+  `drivers/misc/mmhardware_others.c` (CONFIG_MMHARDWARE_OTHER_DETECTION, already
+  =y in sm8250-common.config) + its header mmhardware_others.h. So the
+  drivers/misc mmhardware slice must land for the final link (header is in; the
+  .c driver is a pending slice).
+
+---
+
+## Original plan (still current)
+
 Decisions: D1 repair usb_dagu into base drivers/usb; D2 keep base newer CAF techpacks and
 extract per-device bits (may clone matching CAF techpack repos to isolate Xiaomi's delta);
 D3 port the 12 boards' config from mikona (reconciled - see below).
