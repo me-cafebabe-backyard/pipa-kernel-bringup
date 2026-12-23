@@ -63,6 +63,13 @@ VERIFIED: whole techpack/xiaomi-sm8250 (10 objects) + pipa dtbo build together, 
 - Build one slice: `make O=$OUT ARCH=arm64 LLVM=1 LLVM_IAS=1 -j$(nproc) \
   techpack/xiaomi-sm8250/drivers/<...>/<leaf>/` after enabling its CONFIG via the
   board fragment + olddefconfig.
+- MAKEFILE OBJ ORDER MATTERS (user rule): built-in init order follows the techpack Makefile
+  obj-* order, and some drivers expect state an earlier driver left. Keep INFRA before CONSUMERS.
+  Applied order: char (xlogchar) -> gpu/drm (drm_notifier_mi notifier) -> misc (mmhardware_others:
+  its module_init creates mm_sysfs_kobj that register_otherkobj_under_mmsysfs needs, called by
+  aw8697 probe + touch) -> input/touchscreen/xiaomi (feature layer panels register with) ->
+  input/misc/aw8697_haptic -> panel drivers (nt36532, goodix, fts_521). When adding a driver,
+  place it after whatever it registers with / calls into.
 
 ## Driver interdependencies (discovered)
 
