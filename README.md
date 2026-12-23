@@ -26,6 +26,8 @@ Follow `kernel-rebasing` skill, but skip the "Prove the drop" step written on it
 
 Also read these skills: `kernel-general`, `oem-xiaomi`, `user-preferences`.
 
+See `STATUS.md` to continue on the task.
+
 ## Task requirements
 
 Recursively read and follow the instructions at `agents/AGENTS.md` from the given AOSP source tree.
