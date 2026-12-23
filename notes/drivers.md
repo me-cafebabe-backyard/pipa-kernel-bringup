@@ -393,3 +393,23 @@ something the device needs is a correctness bug. So: import the drop's drivers, 
 - Q2: usb_dagu — repair into base drivers/usb, or import as techpack/xiaomi-sm8250/drivers/usb_dagu?
 - Q3: techpack camera/display — confirm "use base newer CAF, extract only per-device
   panel/sensor" vs "import Xiaomi's version".
+
+## Audit vs the later corrections (done after touch completion)
+
+- FIXED: pipa.config carried leftover TOUCHSCREEN_HIMAX_* from pipa_user_defconfig. Inert while no
+  himax driver existed; once hxchipset was imported they made pipa build himax, but pipa's DT is
+  novatek-only. Removed (commit `arm64: configs: xiaomi: Drop leftover himax symbols from pipa`).
+  Lesson: a leftover config symbol can turn live when its driver lands - re-check board configs
+  against the DT after each driver import.
+- OK: every C driver import follows import+clang-format first, code/build fixes in later commits.
+- OK: clang-format preserved copyright/attribution headers (verified aw8697, goodix; goodix only
+  lost a stray leading space on the comment opener, text intact).
+- OK: driver skips were verified via DT/config, not names (st/ST_I2C unused; ndt_button unused).
+- DEVIATION (predates the convention, DT not a driver): the 12-board DT commit folded the
+  psyche/munch duplicate-property BUILD fixes into the import commit. The corrected convention
+  (build fixes in later commits) was stated for drivers; the DT overlay conversion arguably
+  includes making it build. Flagged - can split if strict separation is wanted.
+- MINOR: DT files got `/* From the pipa-t-oss OEM drop: ... */` provenance headers (per the
+  overlay skill's "name the source"); C drivers instead record provenance in commit messages.
+- MINOR: fts_521 taken from cas-q-oss; it is shared by cas/cmi/umi/thyme and thyme's copy also
+  lives in alioth-r-oss (per the user). Assumed identical shared ST driver - verify if thyme misbehaves.
