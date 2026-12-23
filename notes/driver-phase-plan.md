@@ -1,10 +1,14 @@
 # Driver phase plan (the core hardware-enablement work)
 
-## CONFIRMED techpack import pattern (aw8697_haptic is the landed reference)
+## CONFIRMED techpack import pattern (aw8697_haptic + mmhardware is the landed reference)
 
-Two commits landed: `techpack: xiaomi-sm8250: Add techpack and import aw8697
-haptic` (faithful import + clang-format + wiring) and `...: aw8697: Fix
-pointer-to-int cast for clang` (toolchain-compat fix, separate per task rule).
+COMMIT RULE (per user, in README.md): for every added driver, the FIRST commit
+= import + clang-format together (copyright/attribution headers left untouched
+- clang-format preserves them, verified), with NO code changes. Code changes,
+INCLUDING build/toolchain-compat fixes, go in LATER separate commits.
+Landed: `techpack: xiaomi-sm8250: Add techpack and import aw8697 haptic`
+(techpack wiring + aw8697_haptic + mmhardware_others.c/.h, imported+formatted)
+then `...: aw8697: Fix pointer-to-int cast for clang` (the build fix, separate).
 
 Confirmed mechanics (reuse for every driver slice):
 - Driver dirs go at `techpack/xiaomi-sm8250/drivers/<subsys>/<...>` mirroring the
@@ -39,9 +43,40 @@ Confirmed mechanics (reuse for every driver slice):
 
 - aw8697_haptic -> `register_otherkobj_under_mmsysfs()` (EXPORT_SYMBOL) from
   `drivers/misc/mmhardware_others.c` (CONFIG_MMHARDWARE_OTHER_DETECTION, already
-  =y in sm8250-common.config) + its header mmhardware_others.h. So the
-  drivers/misc mmhardware slice must land for the final link (header is in; the
-  .c driver is a pending slice).
+  =y in sm8250-common.config) + its header mmhardware_others.h. LANDED: both
+  aw8697_haptic and mmhardware_others are imported and building.
+
+## power/supply (charger) slice — COMPLEX, do carefully (biggest device slice)
+
+`git diff <parent> <drop> -- drivers/power/supply` shape:
+- `qcom/` (46 A + many M): the MAIN charger tree. Xiaomi MODIFIED CAF base files
+  here (battery.c, qpnp-smb5.c, qpnp-fg-gen4.c, smb5-lib.c/.h, smb5-reg.h,
+  fg-core.h, fg-util.c, pmic-voter.c, step-chg-jeita.c/.h, Kconfig, Makefile) and
+  added per-device variants. `QPNP_SMB5_PIPA` / `QPNP_FG_GEN4_PIPA` are defined in
+  `qcom/Kconfig`. => The M files are guarded-edit work (like D1): diff Xiaomi's
+  qcom/ vs the base NEWER qcom/ and apply only real device changes as guarded
+  additions. Do NOT import Xiaomi's qcom/ wholesale (base is newer CAF).
+- `maxim_pipa/` (17 A): pipa-specific maxim charger/FG, self-contained dir.
+- `cas_qcom/` (28 A): cas-specific, self-contained dir (qpnp-smb5, smb5-lib,
+  bq27z561_fg, idtp9415, rx1619, smb1398, step-chg-jeita, ...).
+- `ti/` (29 A), `maxim/` (12 A): other vendor charger/FG dirs.
+- Also MODIFIED: drivers/power/supply/{Kconfig,Makefile,power_supply_sysfs.c}.
+
+Plan for charger: (1) import the self-contained per-device dirs (maxim_pipa,
+cas_qcom, ti, maxim) into techpack/xiaomi-sm8250/drivers/power/supply/<dir>;
+(2) for the qcom/ M files, reconcile Xiaomi's changes onto the base newer qcom/
+as guarded additions (this is the hard part - the per-device QPNP_SMB5_<DEV>
+variants live here). Verify each board's charger CONFIG resolves.
+
+## Remaining slices after charger
+
+- drivers/input/touchscreen (98 A, 82 D, nt36xxx->nt36532 renames): himax
+  (HX83121 for pipa), novatek/nt36532, focaltech, xiaomi touchfeature. Xiaomi
+  DELETED 82 CAF input files - decide per file (prefer base + guarded add).
+- drivers/input/keyboard (nano_8030_v2), drivers/leds (aw2015/aw22xxx),
+  drivers/misc rest (akm09970 hall, drv8846 motor, mi_gamekey, perf_helper,
+  gpio-testing-mode, spi-xiaomi-tp), drivers/char/xlogchar.
+- D2 techpack camera/display/video extraction; D1 usb_dagu repair (last).
 
 ---
 
