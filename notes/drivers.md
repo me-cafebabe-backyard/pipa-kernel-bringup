@@ -162,8 +162,13 @@ IMPORT STATUS (this session):
   `static bool expert_mode`; needs FOD + SUPPORT_NEW_GAME_MODE), focaltech_spi (alioth focaltech,fts;
   nested focaltech_flash//focaltech_test//include/firmware; 1 (void) fix; its Kconfig re-defines
   SUPPORT_NEW_GAME_MODE identically to nt36532 -> kconfig merges silently, NO dedup needed).
-- REMAINING to import: hxchipset (dagu himax,hxcommon; REPAIR CRLF + strip '+' from Kconfig first).
-  st/ (TOUCHSCREEN_ST_I2C) NOT used by our boards - skip.
+- LANDED too: focaltech_touch (lmi; needed FTS_FOD + 70 snprintf sizeof fixes + 1 strlcpy-size fix),
+  focaltech_3658u (munch; builds CLEAN as imported - newer munch-s-oss drop), hxchipset (dagu himax
+  HX83121; repaired CRLF + stripped stray '+' from its Kconfig, then 2 (void) fixes; needs
+  SUPPORT_NEW_GAME_MODE + the parent TOUCHSCREEN_HIMAX_CHIPSET which we define in the techpack
+  Kconfig since the drop's shared touchscreen/Kconfig isn't imported).
+- TOUCH SUBSYSTEM COMPLETE: all 13 boards' panel drivers imported + building per-board. st/
+  (TOUCHSCREEN_ST_I2C) NOT used by our boards - skipped (verified via DT compatible, not name).
 - IMPORTED, gated OFF, NEED FIXES: focaltech_touch (lmi, CONFIG_TOUCHSCREEN_FTS) + focaltech_3658u
   (munch, CONFIG_TOUCHSCREEN_FOCALTECH_3658U). Fix backlog:
   * Need CONFIG_TOUCHSCREEN_FTS_FOD enabled (fod_status/finger_in_fod/fod_finger_skip/

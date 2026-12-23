@@ -110,11 +110,11 @@ TOUCH subsystem (see notes/drivers.md "TOUCH subsystem — status" for the full 
 - BUILDING (verified per-board): nt36532 (novatek: pipa/apollo/elish/enuma), xiaomi feature,
   drm_notifier_mi, goodix GTx8 (thyme/umi gt9889), fts_521 (ST I2C: cas/cmi/umi/thyme), fts_spi
   (ST SPI: psyche), focaltech_spi (alioth). Base uapi BTN_INFO added (guarded).
-- IMPORTED, gated OFF, NEED FIXES: focaltech_touch (lmi) + focaltech_3658u (munch) - need
-  CONFIG_TOUCHSCREEN_FTS_FOD + ~20 targeted -Wfortify-source snprintf fixes each (sizeof(dest),
-  NOT a blanket PAGE_SIZE replace - sysfs .show callbacks legitimately use PAGE_SIZE) + an
-  unused-var fix. Backlog documented in notes/drivers.md.
-- REMAINING: hxchipset (dagu himax; REPAIR CRLF + strip '+' from its Kconfig first).
+- focaltech_touch (lmi) + focaltech_3658u (munch) DONE (3658u clean; touch needed FTS_FOD + 70
+  snprintf sizeof + 1 strlcpy fixes). Base uapi BTN_INFO added (guarded).
+- hxchipset (dagu) DONE (repaired CRLF + '+'-Kconfig, 2 (void) fixes). TOUCH SUBSYSTEM COMPLETE:
+  all 13 boards' panel drivers imported + building per-board (nt36532, goodix, fts_521, fts_spi,
+  focaltech_spi/_touch/_3658u, hxchipset + xiaomi feature + drm_notifier).
 - KEY: SUPPORT_NEW_GAME_MODE is PER-BOARD (fts_521 needs OFF, nt36532/fts_spi/focaltech need ON) -
   never build all panel drivers together. Board configs (D3) set each board's touch driver + FOD +
   the matching NEW_GAME_MODE.
