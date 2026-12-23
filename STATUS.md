@@ -72,24 +72,30 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
       &qupv3_se11_i2c partial dup + &qupv3_se15_i2c status dup). Shared subset fragments
       (jeita-step-cfg-k81, umi battery data) live beside the common dtsi. Import tool:
       `tools/import_dt.py` (this repo). Per-board inventory in `notes/dt-replication.md`.
-- [ ] Config fragments for the other 12 boards: PORT from existing mikona project (D3),
-      reconciling symbol names with this drop's kernel; keep self-contained.
-- [ ] Driver delta triage + techpack/xiaomi-sm8250 import per D1/D2 (usb_dagu -> repair into
-      base drivers/usb; camera/display -> keep base newer CAF, extract per-device bits).
-- [ ] Config fragments (sm8250-common + per-device) under arch/arm64/configs/vendor/xiaomi.
-- [ ] Overlayed DT tree under arch/arm64/boot/dts/vendor/qcom/xiaomi (base/ + dtbo/).
-- [ ] dts Makefile wiring with CONFIG_MACH_* gating; dtbs build.
-- [ ] Driver delta triage + techpack/xiaomi-sm8250 import (formatted, guarded).
-- [ ] Full kernel + modules build.
+- [x] DRIVER PHASE STARTED. techpack/xiaomi-sm8250 established (Kbuild auto-detect, top-level
+      Makefile LINUXINCLUDE for its include/linux headers, Kconfig wired from techpack/Kconfig).
+      3 slices landed and BUILDING (verified together with the pipa dtbo, exit 0):
+      * `techpack: xiaomi-sm8250: Add techpack and import aw8697 haptic` (aw8697_haptic +
+        mmhardware_others.c/.h dependency; import+clang-format in one commit)
+      * `...: aw8697: Fix pointer-to-int cast for clang` (build fix, separate commit)
+      * `...: Import xlogchar driver` (drivers/char; import+format, builds clean)
+      Pattern + commit rule confirmed in `notes/driver-phase-plan.md`.
+- [ ] Remaining driver slices: touchscreen (himax/novatek/touchfeature - common+pipa), power/
+      supply charger (qcom/ MODIFIED base files -> guarded reconcile; per-device maxim_pipa/
+      cas_qcom/ti/maxim dirs -> import), keyboard nano_8030_v2, leds aw2015/aw22xxx, other misc.
+- [ ] D1 usb_dagu -> repair into base drivers/usb (last, biggest). D2 camera/display -> keep base
+      newer CAF, extract per-device bits.
+- [ ] Config fragments for the other 12 boards: PORT from mikona (D3), reconcile symbols as their
+      drivers land.
+- [ ] Full kernel + modules build (Image.gz + all techpack + base).
 - [ ] Skill improvements from findings.
 
 ## Next immediate step
 
-Implement the pipa overlay DT per `notes/dt-overlay-design.md`: create
-`arch/arm64/boot/dts/vendor/qcom/xiaomi/` (+ `pipa/`), import the ~5 Xiaomi pipa files +
-shared `xiaomi-sm8250-common.dtsi`, rewrite CAF includes to the `arm64/vendor/qcom/` prefix,
-tabs + source comments, add the Xiaomi dtbo block to qcom/Makefile gated by
-CONFIG_MACH_XIAOMI_PIPA, then build `xiaomi/pipa/pipa-sm8250-overlay.dtbo` to prove it.
+Continue driver slices per `notes/driver-phase-plan.md` (import+clang-format first commit, code/
+build fixes later, copyright headers untouched). Next highest-value: the touchscreen slice
+(TOUCHSCREEN_XIAOMI_TOUCHFEATURE is in sm8250-common; pipa uses himax HX83121 + novatek) or the
+power/supply charger slice. Verify each slice builds before committing.
 
 ## Decisions from the user (RESOLVED)
 
