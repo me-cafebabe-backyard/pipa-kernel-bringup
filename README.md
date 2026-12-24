@@ -15,7 +15,7 @@ You should always keep saving these to this repository.
 
 ## Task description
 
-The task is: Make a usable Xiaomi SM8250 kernel tree with some style requirements,
+The task is: Make a usable Xiaomi SM8250 family kernel tree with some style requirements,
 that uses LineageOS's QCOM SM8250 kernel tree as base, with OEM changes from
 `pipa-t-oss` branch that are only related to enable the hardware applied on top of it.
 Also keep improving the relevant AOSP-related agent skills based on your findings.
