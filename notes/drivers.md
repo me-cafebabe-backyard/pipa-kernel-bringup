@@ -173,14 +173,26 @@ overlay DTs + the boards' own drop defconfigs (micode remote branches), not name
 
 ## Gaps found (session 2) - drivers the boards need that NO drop here provides
 
-- GOODIX FINGERPRINT ("goodix,fingerprint" in 11 boards' DTs: all but dagu+pipa): the pipa drop
-  has NO goodix fp source and the base has none -> same pattern as the touch gap; must come from
-  each board's own OEM drop (survey fetched branches for gf_drv variants when doing D3/this).
-  FPC ("fpc,fpc1020": alioth/apollo/elish/enuma/munch/umi) is COVERED - base has
-  drivers/misc/fpr_FingerprintCard (unmodified by the drop; CONFIG_FPR_FPC gates it).
-- AW882XX SMARTPA ("awinic,aw882xx_smartpa" speaker amp, e.g. 4 nodes in pipa's DT): NO source
-  anywhere in the kernel drop. Likely in the audio companion repo (vendor_qcom_opensource_
-  audio-kernel pipa-t-oss) or a per-board drop - check during the AUDIO mod stage.
+- GOODIX FINGERPRINT: **RESOLVED (session 2b)** - imported ALL variants from munch-s-oss
+  (newest branch carrying them, per the user): goodix/TA (elish/enuma), goodix_fod (cas/cmi/
+  umi), goodix_fod_lmi (lmi), goodix_fod_psy (psyche), goodix_fod_thy (thyme) + fpc_fod (umi
+  enables FINGERPRINT_FPC_FOD; 1127 lines diverged from base fpr_FingerprintCard copy).
+  fpc_tee SKIPPED (no board defconfig enables it; base fpr_FingerprintCard covers the
+  plain fpc,fpc1020 TEE binding for alioth/apollo/elish/enuma/munch). All 6 build clean.
+  The FOD variants call drm_register_client() from a <drm/drm_notifier.h> NO drop publishes
+  (dangling OEM cleanup; idtp9415 wireless charger calls it too!) -> shipped an inline-wrapper
+  shim (techpack include/drm/drm_notifier.h -> mi_drm_*). Parent INPUT_FINGERPRINT menuconfig
+  defined in the techpack fingerprint/Kconfig (base lacks it). Base include/drm/drm_bridge.h:
+  guarded additions (struct mutex lock + is_dsi_drm_bridge members, dsi_bridge_interface_enable
+  decl - impl comes with the DISPLAY mod stage; until then fp-enabled configs compile but a
+  full vmlinux link would miss it). Board rule: exactly ONE goodix variant per board (same
+  "goodix,fingerprint" compatible). apollo has no fetched drop: likely GOODIX_FOD (umi-gen) -
+  confirm at D3. munch/alioth defconfigs enable NO goodix symbol despite DT nodes (OEM
+  defconfig gap) - D3 must pick (munch: FOD? alioth: FOD?) from mikona/DT evidence.
+- AW882XX SMARTPA: **FOUND (session 2b)** - in the AUDIO companion (micode/pipa-t-oss of
+  vendor_qcom_opensource_audio-kernel), 26 files under asoc/codecs/aw882xx; import at the
+  AUDIO mod stage into base techpack/audio (user: PA drivers belong there). Board PA map +
+  full audio plan in notes/audio.md.
 - drivers/gpu/drm/drm_internal_mi.h (A in drop, not imported; drm_notifier_mi.c does NOT use it)
   -> belongs to the display-side callers, MOD stage.
 - drivers/usb/pd/{policy_engine_dagu.c,policy_engine_munch.c,ps5169.c/h} (A) -> part of the USB

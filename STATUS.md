@@ -12,6 +12,8 @@ Living document. Read this first in a new session. See `notes/` for details.
 - `notes/drivers.md` - techpack import pattern, clang-22 compat patterns, slice status, touch
   subsystem status + the 9-board drop gap, session-2 non-touch slices (landed + verified skips +
   gaps), remaining slices; initial delta triage (appendix).
+- `notes/audio.md` - AUDIO mod-stage plan: companion sources fetched, board->PA map, Xiaomi
+  build gating to convert, 66-file M reconcile list, slice order, mikona as reference.
 - `notes/build.md` - inline kernel build commands (toolchain, config merge, targets).
 - `tools/import_dt.py` - the DT import tool used for the 12 boards.
 
@@ -103,6 +105,14 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
       mi-reclaim, msm_geni_serial_elish (+base serial wiring commit). Verified skips and new
       gaps (goodix fingerprint, aw882xx smartpa) documented in notes/drivers.md session-2
       sections. Whole techpack + base edits + pipa dtbo verified with a fresh merged config.
+- [x] SESSION 2b: Q4 serial rework - msm_geni_serial_elish.c was an intermediate-CAF FORK;
+      its real delta (FASTBOOT_CMD_CTRL_UART + guarded baud-derived RX stale-wait) reconciled
+      into the stock base driver, fork dropped, ELISH is now a bool tweak flag (tablets:
+      GENI=y+ELISH=y; pipa.config updated). FINGERPRINT gap closed: all 5 goodix variants +
+      fpc_fod imported from munch-s-oss (newest w/ all), drm_notifier.h shim for the drops'
+      dangling drm_register_client API, guarded drm_bridge.h base additions - all 6 build
+      clean. elish-r-oss fetched. AUDIO companion fetched + delta surveyed (238 files) ->
+      notes/audio.md (stage NOT started).
 - [ ] CHARGER stage (was "remaining driver slices"; ALL other ADDED-driver imports are DONE):
       the 4 per-device dirs (maxim_pipa/, cas_qcom/, ti/, maxim/) + the power_supply.h/sysfs
       enum reconcile (~105 missing props - dirs do NOT build without it) + qcom/ reconcile
@@ -117,24 +127,23 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
 
 ## Next immediate step
 
-CHARGER slice or the MODIFICATIONS stage (both unstarted; charger dirs are the last ADDED-driver
-imports, the mod stage is the next BIG one):
-- MODIFICATIONS TO EXISTING drivers (deferred big stage): the audio/camera/display/video
-  techpacks and the 590 modified base files - Xiaomi's edits to drivers the base ALREADY has
-  (reconcile + guarded-add, NOT fresh imports). AUDIO is the notable gap: NOT in the pipa kernel
-  drop at all - fetch the companion `vendor_qcom_opensource_audio-kernel` (pipa-t-oss branch).
-  While at it, resolve the aw882xx smartpa gap (pipa DT has 4 "awinic,aw882xx_smartpa" nodes,
-  no source in the kernel drop - check the audio companion) and drm_internal_mi.h (display
-  callers). Full method + per-component plan in notes/drivers.md "STAGE: modifications to
-  EXISTING drivers". Session-2 hand-offs into that stage: mm/vmscan.c uses
-  <linux/mi_reclaim.h> (header already mirrored); the millet feature spans kernel/freezer.c,
-  binder, ptrace (include/linux/millet.h + include/dum/*).
-- Then per plan: D1 usb_dagu repair, CHARGER stage (4 per-device dirs + power_supply.h/sysfs
-  enum reconcile + qcom/ reconcile as ONE stage - survey done, see notes/drivers.md), goodix
-  fingerprint from board drops, D3 12-board configs (incl. lmi:
-  AW2015/DRV8846/AKM09970; munch: AW22XXX/GPIO_TESTING + MACH gating for aw86927; dagu:
-  NANO_8030/DUALKTZ8866; elish/enuma: XIAOMI_KEYBOARD; apollo: spi-xiaomi-tp is automatic via
-  NT36532), full kernel build (fresh O=), skills.
+AUDIO MOD STAGE (plan fully surveyed in notes/audio.md - start there): import the A components
+into base techpack/audio (aw882xx for pipa - mikona lacks it; cs35l41{,_k81}; tfa98xx/tfa9874;
+elliptic; mius; mmhardware; msm-cirrus-playback; includes), convert Xiaomi's TARGET_PRODUCT
+Kbuild gating to CONFIG_MACH_XIAOMI_* (mikona shows the way), then reconcile the 66 M files
+(kona.c + msm-pcm-routing-v2.c are the heart; use subagents for the big ones). Sources:
+~/android/kernel/module/audio-kernel micode/pipa-t-oss (delta = 8af806ff..a703071d), mikona at
+/android/common/kernel/xiaomi/sm8250 as the community reference.
+
+Then (per plan): CAMERA/DISPLAY/VIDEO mod stages (display lands the dsi_bridge_interface_enable
+impl the goodix FOD drivers call + drm_internal_mi.h), the remaining 590 M base-file triage
+(millet in freezer/binder/ptrace, mm/vmscan.c mi_reclaim user), D1 usb_dagu repair (+ the 4
+drivers/usb/pd A files), CHARGER stage (4 dirs + power_supply.h/sysfs enum reconcile + qcom/
+reconcile as ONE stage - survey done, see notes/drivers.md), D3 12-board configs (incl. lmi:
+AW2015/DRV8846/AKM09970; munch: AW22XXX/GPIO_TESTING + MACH gating for aw86927; dagu:
+NANO_8030/DUALKTZ8866; elish/enuma: XIAOMI_KEYBOARD+GOODIX_TA; apollo: spi-xiaomi-tp automatic
+via NT36532; one goodix fp variant per board), full kernel build (fresh O=, incl. `modules` for
+fragmentize + audio), skills.
 - Build gotcha: fragment symbols inert at merge time need a merge_config RE-RUN after their
   driver's Kconfig lands (olddefconfig alone won't re-add them).
 
