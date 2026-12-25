@@ -103,18 +103,11 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
       mi-reclaim, msm_geni_serial_elish (+base serial wiring commit). Verified skips and new
       gaps (goodix fingerprint, aw882xx smartpa) documented in notes/drivers.md session-2
       sections. Whole techpack + base edits + pipa dtbo verified with a fresh merged config.
-- [ ] Remaining driver slices: ONLY the power/supply charger slice is left of the ADDED-driver
-      imports: per-device self-contained dirs (maxim_pipa/, cas_qcom/, ti/, maxim/) -> import;
-      qcom/ MODIFIED base files -> guarded reconcile (scheduled AFTER the mod stage + D1 per the
-      plan below). Session 2 landed everything else: nanosic keyboard v1+v2 (dagu/pipa),
-      xiaomi_keyboard (elish/enuma), aw86927 haptic (munch), leds aw2015/aw22xxx (+ guarded
-      led-class.c base edit), ktz8866+dualktz8866 backlight, airoha GPS (elish), misc
-      perf_helper/spi-xiaomi-tp/gpio-testing-mode/drv8846/akm09970 (+uapi headers mirrored),
-      fragmention (obj-m), mi-reclaim, msm_geni_serial_elish (+ base serial/Kconfig/earlycon/
-      geni wiring; drop's stale irq hunks NOT carried - base runtime PM supersedes). All build
-      clean with clang 22; whole techpack + pipa dtbo verified together. Verified skips +
-      new gaps (goodix fingerprint x11 boards, aw882xx smartpa) in notes/drivers.md session-2
-      sections.
+- [ ] CHARGER stage (was "remaining driver slices"; ALL other ADDED-driver imports are DONE):
+      the 4 per-device dirs (maxim_pipa/, cas_qcom/, ti/, maxim/) + the power_supply.h/sysfs
+      enum reconcile (~105 missing props - dirs do NOT build without it) + qcom/ reconcile
+      (per-device full-file forks go INTO base qcom/ as additions). One stage; full board ->
+      symbol map + method in notes/drivers.md "Session-2 charger survey".
 - [ ] D1 usb_dagu -> repair into base drivers/usb (last, biggest; includes drivers/usb/pd's 4
       added files). D2 camera/display/video -> keep base newer CAF, extract per-device bits.
 - [ ] Config fragments for the other 12 boards: PORT from mikona (D3), reconcile symbols as their
@@ -136,8 +129,9 @@ imports, the mod stage is the next BIG one):
   EXISTING drivers". Session-2 hand-offs into that stage: mm/vmscan.c uses
   <linux/mi_reclaim.h> (header already mirrored); the millet feature spans kernel/freezer.c,
   binder, ptrace (include/linux/millet.h + include/dum/*).
-- Then per plan: D1 usb_dagu repair, charger qcom/ reconcile (+ the 4 per-device dir imports if
-  not done before), goodix fingerprint from board drops, D3 12-board configs (incl. lmi:
+- Then per plan: D1 usb_dagu repair, CHARGER stage (4 per-device dirs + power_supply.h/sysfs
+  enum reconcile + qcom/ reconcile as ONE stage - survey done, see notes/drivers.md), goodix
+  fingerprint from board drops, D3 12-board configs (incl. lmi:
   AW2015/DRV8846/AKM09970; munch: AW22XXX/GPIO_TESTING + MACH gating for aw86927; dagu:
   NANO_8030/DUALKTZ8866; elish/enuma: XIAOMI_KEYBOARD; apollo: spi-xiaomi-tp is automatic via
   NT36532), full kernel build (fresh O=), skills.

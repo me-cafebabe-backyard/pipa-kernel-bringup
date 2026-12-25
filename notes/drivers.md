@@ -210,6 +210,55 @@ cas_qcom, ti, maxim) into techpack/xiaomi-sm8250/drivers/power/supply/<dir>;
 as guarded additions (this is the hard part - the per-device QPNP_SMB5_<DEV>
 variants live here). Verify each board's charger CONFIG resolves.
 
+### Session-2 charger survey (DEFERRED as one stage - here is the full map)
+
+BLOCKER found: the 4 per-device dirs use ~105 POWER_SUPPLY_PROP_* symbols that the
+BASE include/linux/power_supply.h lacks (list: compare the drop dirs' grep vs base -
+regenerate with the same comm/grep). The drop ADDS them to power_supply.h (M, some
+under its own #ifdef, e.g. BATTERY_SLAVE_TEMP under CONFIG_BATT_VERIFY_BY_DS28E16_PIPA)
+AND to the power_supply_sysfs.c name array (M - the enum/name arrays are positionally
+coupled, both must get the same guarded entries in the same order). So the dirs CANNOT
+build before the power_supply.h/sysfs reconcile => do dirs + header/sysfs + qcom/
+reconcile as ONE charger stage (per STATUS order: after the MOD stage / with the
+charger reconcile). Base is NEWER CAF, so insertion contexts differ from the drop's -
+reproduce the drop's enum order relative to its neighbors, guarded, mirrored in sysfs.
+
+Drop wiring (for the stage): drivers/power/supply/Kconfig (M) sources the 4 dirs'
+Kconfigs + adds `config ARCH_CAS_QCOM tristate "supprort cas qcom"` (OEM typo);
+Makefile (M) descends obj-$(CONFIG_ARCH_QCOM) into ti/, maxim/, maxim_pipa/ and
+obj-$(CONFIG_ARCH_CAS_QCOM) into cas_qcom/. NOTE dup: SMB1398_CHARGER is defined by
+BOTH base qcom/Kconfig (:165) and cas_qcom/Kconfig (the drop lived with the same dup).
+ti/ also builds poussin variants (BQ2597X_CHARGE_PUMP_STANDALONE -> *_poussin.o) -
+out of scope, stays inert.
+
+Board -> charger symbol map (from each board's OWN drop defconfig; GOLDEN for the
+charger stage + D3). "generic" = symbol with no _DEV suffix:
+- pipa: QPNP_SMB5_PIPA, QPNP_FG_GEN4_PIPA, FUDA_1665 (qcom/); BQ2597X_CHARGE_PUMP_PIPA,
+  DUAL_BQ2597X (ti/); ONEWIRE_GPIO_PIPA, BATT_VERIFY_BY_DS28E16_PIPA (maxim_pipa/); BATT_VERIFY.
+- dagu: QPNP_SMB5_DAGU, DUAL_FUEL_GAUGE_BQ27Z561_DAGU (qcom/); BQ2597X_CHARGE_PUMP_DAGU,
+  DUAL_BQ2597X (ti/). NO ds28e16/onewire.
+- munch: QPNP_SMB5_MUNCH, FUEL_GAUGE_BQ27Z561_MUNCH (qcom/); BQ2597X_CHARGE_PUMP_STANDALONE_MUNCH
+  (ti/; pulls ln8000_charger_munch too). BATT_VERIFY=y but no DS28E16.
+- psyche: QPNP_SMB5_PSYCHE, FUEL_GAUGE_BQ27Z561_PSYCHE (qcom/); CHARGER_LN8000_PSYCHE (ti/).
+- cas: ARCH_CAS_QCOM + the whole cas_qcom/ stack (QPNP_SMB5_CAS, SMB1398_CHARGER, IDT_P9415_CAS,
+  RX1619_TRIM_CAS, RX1619_CAS, FUEL_GAUGE_BQ28Z610, CHARGER_BQ25790, WATCHDOG_MAX28200,
+  CP_MAX77932). No qcom/ smb5 for cas.
+- lmi, alioth: STOCK QPNP_SMB5 + QPNP_FG_GEN4 (base qcom!), generic BQ2597X_CHARGE_PUMP (ti/),
+  generic ONEWIRE_GPIO + BATT_VERIFY_BY_DS28E16 (maxim/), BATT_VERIFY.
+- umi: stock QPNP_SMB5 + QPNP_FG_GEN4, generic BQ2597X_CHARGE_PUMP, IDT_P9415 + RX1619 +
+  RX1619_TRIM + BQ_PUMP_WIRELESS_CHARGE (wireless; qcom/ symbols + ti/ wireless obj), maxim/ auth.
+- cmi: stock QPNP_SMB5, FUEL_GAUGE_BQ27Z561 (qcom/), generic BQ2597X_CHARGE_PUMP +
+  BQ_PUMP_WIRELESS_CHARGE, IDT_P9415/RX1619/RX1619_TRIM. No maxim auth.
+- thyme/enuma/apollo/elish: NO own defconfig available (thyme shares alioth's drop; enuma shares
+  elish; elish-r-oss NOT fetched yet). thyme~umi-family (bq27z561?), tablets likely pipa-like -
+  fetch elish-r-oss + check thyme in alioth-r-oss at the charger stage / D3.
+
+qcom/ per-device variants are FULL-FILE forks (qpnp-smb5-{pipa,dagu,psyche,munch,poussin}.c,
+smb5-lib-*.c, step-chg-jeita-*.c, qpnp-fg-gen4-pipa.c - the 46 A files) including qcom-local
+headers ("smb5-lib.h" etc.) => they must sit IN base drivers/power/supply/qcom/ as additions
+(techpack placement would need every qcom-local header mirrored; base placement keeps the diff
+additions-only: new files + guarded hunks in the M files + Kconfig/Makefile stanzas).
+
 ## TOUCH drivers for the other 9 boards - pulled from each board's newest OEM drop
 
 Fetched into android-4.19 (micode remote): alioth-r-oss, lmi-q-oss, munch-s-oss, cas-q-oss,
