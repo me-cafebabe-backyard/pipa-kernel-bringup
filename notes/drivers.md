@@ -142,6 +142,10 @@ overlay DTs + the boards' own drop defconfigs (micode remote branches), not name
   old-CAF copy). NOTE: ELISH is tristate but references the NON-EXPORTED is_early_cons_enabled
   -> must be =y (as all defconfigs do), =m would fail modpost. HALF_SAMPLING: drop-pipa had it =y
   (its defconfig says so; base kona-perf also sets =y - behavior matches).
+  LINK-ORDER caveat: techpack links AFTER drivers/ (top Makefile drivers-y list), so elish's
+  console registration happens later than the drop's in-tree placement; earlycon covers the gap.
+  Fallback if boot shows console handover issues: move elish.c into base drivers/tty/serial/
+  (guarded A file). STATUS Q4.
   Both paths build clean: tablet config (ELISH=y) and phone config (GENI=y, FASTBOOT=y).
 
 ## Verified skips (session 2) - by DT+config evidence, not names

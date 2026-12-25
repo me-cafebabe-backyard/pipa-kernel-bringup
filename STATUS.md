@@ -152,4 +152,19 @@ imports, the mod stage is the next BIG one):
 
 ## Open questions for the user (ask at end)
 
-- (all three resolved above; add new ones here as they arise)
+- (D1/D2/D3 resolved earlier; new ones from session 2:)
+- Q4: msm_geni_serial_elish sits in the techpack, which links AFTER drivers/
+  (`drivers-y := drivers/ sound/ firmware/ techpack/`), so the tablets' console uart_driver
+  registers later than in the drop (where it was in-tree drivers/tty/serial). earlycon covers
+  the boot gap and the FASTBOOT_CMD_CTRL_UART logic keys off earlycon state, so it should be
+  fine - but if boot testing shows a console handover problem, moving elish.c into the base
+  drivers/tty/serial/ (as a guarded A file) is the fallback. OK to keep the techpack placement?
+- Q5: goodix fingerprint ("goodix,fingerprint" in 11 boards' DTs) has NO source in the pipa
+  drop or base - same gap pattern as touch was. Plan: pull each board's gf driver from its own
+  drop (survey the fetched branches for gf_drv/goodix_fp variants, import per-board like the
+  touch drivers). OK?
+- Q6: aw22xxx (munch) has LEDS_AW22XXX=y in munch's defconfig but NO DT node in the imported
+  munch DT (pipa-t-oss dts drop). Imported on the config evidence; if munch's own dts drop
+  shows no aw22xxx node either, it stays inert - fine to keep?
+- Q7: elish-r-oss was never fetched into the kernel repo (touch didn't need it). enuma/elish
+  charger + D3 configs + fingerprint sourcing want it - fetch it next session?
