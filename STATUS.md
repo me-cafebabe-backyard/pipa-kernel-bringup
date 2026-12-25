@@ -10,7 +10,8 @@ Living document. Read this first in a new session. See `notes/` for details.
 - `notes/config.md` - pipa config delta and fragment classification; `notes/data/` raw delta.
 - `notes/device-tree.md` - overlayed-DT design, include mechanism, per-board replication (appendix).
 - `notes/drivers.md` - techpack import pattern, clang-22 compat patterns, slice status, touch
-  subsystem status + the 9-board drop gap, remaining slices; initial delta triage (appendix).
+  subsystem status + the 9-board drop gap, session-2 non-touch slices (landed + verified skips +
+  gaps), remaining slices; initial delta triage (appendix).
 - `notes/build.md` - inline kernel build commands (toolchain, config merge, targets).
 - `tools/import_dt.py` - the DT import tool used for the 12 boards.
 
@@ -94,39 +95,54 @@ additions-only edits). All **13 Xiaomi SM8250 devices** in the drop are in scope
       * nt36532 panel touch (drivers/input/touchscreen/nt36532) - 3 (void) compat fixes
       Commit rule: import+clang-format first commit, clang-22 compat fixes separate. Patterns in
       driver-phase-plan.md (-Wpointer-to-int-cast, -Wstrict-prototypes ()->(void)).
-- [ ] Remaining driver slices: touchscreen (himax/novatek/touchfeature - common+pipa), power/
-      supply charger (qcom/ MODIFIED base files -> guarded reconcile; per-device maxim_pipa/
-      cas_qcom/ti/maxim dirs -> import), keyboard nano_8030_v2, leds aw2015/aw22xxx, other misc.
-- [ ] D1 usb_dagu -> repair into base drivers/usb (last, biggest). D2 camera/display -> keep base
-      newer CAF, extract per-device bits.
+- [x] TOUCH SUBSYSTEM COMPLETE (all 13 boards' panel drivers, see notes/drivers.md).
+- [x] SESSION 2: every remaining ADDED non-touch driver landed + building EXCEPT the charger
+      per-device dirs: nanosic v1+v2, xiaomi_keyboard, aw86927, leds aw2015/aw22xxx
+      (+led-class.c guarded base edit), ktz8866/dualktz8866, airoha, misc five (perf_helper,
+      spi-xiaomi-tp, gpio-testing-mode, drv8846+akm09970 w/ uapi headers), fragmention,
+      mi-reclaim, msm_geni_serial_elish (+base serial wiring commit). Verified skips and new
+      gaps (goodix fingerprint, aw882xx smartpa) documented in notes/drivers.md session-2
+      sections. Whole techpack + base edits + pipa dtbo verified with a fresh merged config.
+- [ ] Remaining driver slices: ONLY the power/supply charger slice is left of the ADDED-driver
+      imports: per-device self-contained dirs (maxim_pipa/, cas_qcom/, ti/, maxim/) -> import;
+      qcom/ MODIFIED base files -> guarded reconcile (scheduled AFTER the mod stage + D1 per the
+      plan below). Session 2 landed everything else: nanosic keyboard v1+v2 (dagu/pipa),
+      xiaomi_keyboard (elish/enuma), aw86927 haptic (munch), leds aw2015/aw22xxx (+ guarded
+      led-class.c base edit), ktz8866+dualktz8866 backlight, airoha GPS (elish), misc
+      perf_helper/spi-xiaomi-tp/gpio-testing-mode/drv8846/akm09970 (+uapi headers mirrored),
+      fragmention (obj-m), mi-reclaim, msm_geni_serial_elish (+ base serial/Kconfig/earlycon/
+      geni wiring; drop's stale irq hunks NOT carried - base runtime PM supersedes). All build
+      clean with clang 22; whole techpack + pipa dtbo verified together. Verified skips +
+      new gaps (goodix fingerprint x11 boards, aw882xx smartpa) in notes/drivers.md session-2
+      sections.
+- [ ] D1 usb_dagu -> repair into base drivers/usb (last, biggest; includes drivers/usb/pd's 4
+      added files). D2 camera/display/video -> keep base newer CAF, extract per-device bits.
 - [ ] Config fragments for the other 12 boards: PORT from mikona (D3), reconcile symbols as their
       drivers land.
-- [ ] Full kernel + modules build (Image.gz + all techpack + base).
+- [ ] Full kernel + modules build (Image.gz + all techpack + base), fresh O= dir.
 - [ ] Skill improvements from findings.
 
 ## Next immediate step
 
-TOUCH subsystem (see notes/drivers.md "TOUCH subsystem — status" for the full backlog):
-- BUILDING (verified per-board): nt36532 (novatek: pipa/apollo/elish/enuma), xiaomi feature,
-  drm_notifier_mi, goodix GTx8 (thyme/umi gt9889), fts_521 (ST I2C: cas/cmi/umi/thyme), fts_spi
-  (ST SPI: psyche), focaltech_spi (alioth). Base uapi BTN_INFO added (guarded).
-- focaltech_touch (lmi) + focaltech_3658u (munch) DONE (3658u clean; touch needed FTS_FOD + 70
-  snprintf sizeof + 1 strlcpy fixes). Base uapi BTN_INFO added (guarded).
-- hxchipset (dagu) DONE (repaired CRLF + '+'-Kconfig, 2 (void) fixes). TOUCH SUBSYSTEM COMPLETE:
-  all 13 boards' panel drivers imported + building per-board (nt36532, goodix, fts_521, fts_spi,
-  focaltech_spi/_touch/_3658u, hxchipset + xiaomi feature + drm_notifier).
-- KEY: SUPPORT_NEW_GAME_MODE is PER-BOARD (fts_521 needs OFF, nt36532/fts_spi/focaltech need ON) -
-  never build all panel drivers together. Board configs (D3) set each board's touch driver + FOD +
-  the matching NEW_GAME_MODE.
-
-Then (NEXT BIG STAGE, deferred to a new session per the user): MODIFICATIONS TO EXISTING drivers -
-the audio/camera/display/video techpacks and the 590 modified base files. These are Xiaomi's edits
-to drivers the base ALREADY has (reconcile + guarded-add, NOT fresh imports). techpack/* are
-normally separate companion repos (LineageOS integrates them in-tree; the pipa drop flattens
-camera/display/video but NOT audio). AUDIO is the notable gap: it is NOT in the pipa kernel drop at
-all - fetch the companion `vendor_qcom_opensource_audio-kernel` (pipa-t-oss). Full method +
-per-component plan in notes/drivers.md "STAGE: modifications to EXISTING drivers". Only after that:
-D1 usb_dagu repair, charger qcom/ reconcile, then D3 12-board configs, full kernel build, skills.
+CHARGER slice or the MODIFICATIONS stage (both unstarted; charger dirs are the last ADDED-driver
+imports, the mod stage is the next BIG one):
+- MODIFICATIONS TO EXISTING drivers (deferred big stage): the audio/camera/display/video
+  techpacks and the 590 modified base files - Xiaomi's edits to drivers the base ALREADY has
+  (reconcile + guarded-add, NOT fresh imports). AUDIO is the notable gap: NOT in the pipa kernel
+  drop at all - fetch the companion `vendor_qcom_opensource_audio-kernel` (pipa-t-oss branch).
+  While at it, resolve the aw882xx smartpa gap (pipa DT has 4 "awinic,aw882xx_smartpa" nodes,
+  no source in the kernel drop - check the audio companion) and drm_internal_mi.h (display
+  callers). Full method + per-component plan in notes/drivers.md "STAGE: modifications to
+  EXISTING drivers". Session-2 hand-offs into that stage: mm/vmscan.c uses
+  <linux/mi_reclaim.h> (header already mirrored); the millet feature spans kernel/freezer.c,
+  binder, ptrace (include/linux/millet.h + include/dum/*).
+- Then per plan: D1 usb_dagu repair, charger qcom/ reconcile (+ the 4 per-device dir imports if
+  not done before), goodix fingerprint from board drops, D3 12-board configs (incl. lmi:
+  AW2015/DRV8846/AKM09970; munch: AW22XXX/GPIO_TESTING + MACH gating for aw86927; dagu:
+  NANO_8030/DUALKTZ8866; elish/enuma: XIAOMI_KEYBOARD; apollo: spi-xiaomi-tp is automatic via
+  NT36532), full kernel build (fresh O=), skills.
+- Build gotcha: fragment symbols inert at merge time need a merge_config RE-RUN after their
+  driver's Kconfig lands (olddefconfig alone won't re-add them).
 
 ## Decisions from the user (RESOLVED)
 

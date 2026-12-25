@@ -58,7 +58,10 @@ Confirmed mechanics (reuse for every driver slice):
   drm_notifier_mi via <drm/drm_notifier_mi.h> under CONFIG_DRM_PANEL. NOTE: the
   #elif CONFIG_DRM_MSM branch's <linux/msm_drm_notify.h> is dead (CONFIG_DRM_PANEL=y).
 
-VERIFIED: whole techpack/xiaomi-sm8250 (10 objects) + pipa dtbo build together, exit 0.
+VERIFIED (session 1): whole techpack/xiaomi-sm8250 (10 objects) + pipa dtbo build together, exit 0.
+VERIFIED (session 2, non-touch slices): whole techpack + the base serial/led-class edits +
+pipa dtbo build together with a freshly merged pipa config, exit 0. (Stale leaf objects from
+temporary per-slice configs linger in the O= dir; a final full build should use a fresh O=.)
 
 - Build one slice: `make O=$OUT ARCH=arm64 LLVM=1 LLVM_IAS=1 -j$(nproc) \
   techpack/xiaomi-sm8250/drivers/<...>/<leaf>/` after enabling its CONFIG via the
@@ -70,6 +73,113 @@ VERIFIED: whole techpack/xiaomi-sm8250 (10 objects) + pipa dtbo build together, 
   aw8697 probe + touch) -> input/touchscreen/xiaomi (feature layer panels register with) ->
   input/misc/aw8697_haptic -> panel drivers (nt36532, goodix, fts_521). When adding a driver,
   place it after whatever it registers with / calls into.
+  Session-2 placements: fragmention (obj-m), mi-reclaim, airoha, tty/serial (elish), keyboard
+  (nanosic) sit between misc and input; xiaomi_keyboard after aw8697; leds + video/backlight
+  after the panel drivers. nanosic registers with drm_notifier_mi (already before it).
+
+## Slices landed (session 2: the remaining non-touch ADDED drivers)
+
+All from the pipa-t-oss drop unless noted; pattern = import+clang-format commit, compat-fix
+commit when needed, per-slice build verification. Board attribution verified via the imported
+overlay DTs + the boards' own drop defconfigs (micode remote branches), not names.
+
+- drivers/misc: perf_helper (obj-y in drop; PERF_HELPER symbol typeless/decorative -> kconfig
+  warns "config symbol defined without type", kept faithful), BOOTUP_RECLAIM stanza (used via
+  #ifdef in perf_helper; sm8250-common already set =y, now live), spi-xiaomi-tp + mirrored
+  include/linux/spi-xiaomi-tp.h (binds "xiaomi,spi-for-tp" - apollo's DT; exports
+  tmp_hold_ts_xsfer used by nt36672c in OTHER drops; drop's "default y if
+  TOUCHSCREEN_NT36xxx_HOSTDL_SPI" is a DEAD symbol - fixed to NT36532, so novatek boards get it),
+  gpio-testing-mode (enuma+munch DT "modem,md-testing-mode"; drop defines GPIO_TESTING_MODE
+  TWICE and wires the object twice - carried once), drv8846 (lmi "ti,drv8846" pop-up cam motor;
+  uapi include/uapi/linux/drv8846.h mirrored as techpack include/linux/drv8846.h), akm09970
+  (lmi "akm,akm09970" hall; uapi header mirrored same way). Drop builds drv8846/akm09970 obj-y
+  with PROMPTLESS "default n" symbols (lmi's defconfig =y lines are no-ops there); we gave both
+  a bool prompt and gate the objects (lmi.config sets them at D3). ALL FIVE BUILD CLEAN.
+- drivers/fragmention (fragmentize.c): CAF memory-fragmentation sysfs tool; obj-m in drop, no
+  Kconfig - carried as obj-m descent. Builds as module.
+- drivers/staging/mi-reclaim: MI_RECLAIM bool "default y" -> built on every board. Local
+  mi_reclaim.h != include/linux/mi_reclaim.h (both carried; .c includes the local one). The
+  include/linux one serves mm/vmscan.c -> the vmscan guarded edit is a MOD-STAGE item.
+- drivers/input/keyboard/nanosic_driver{,_v2}: dagu KEYBOARD_NANO_8030 (v1, per dagu-s-oss
+  defconfig), pipa KEYBOARD_NANO_8030_V2 (v2, per pipa_user_defconfig). BOTH bind
+  "nanosic,803" at the same i2c addr -> per-board configs must never enable both. ALL nano_*.c/.h
+  carry UTF-8 BOMs in the drop (repaired at import, like hxchipset CRLF). Compat fix: implicit-int
+  xiaomi_keyboard_init -> int (decl in nano_macro.h + def in nano_driver.c, both variants).
+  The drop's "SDK版本记录/release_note.txt" vendor doc dirs stay out (not source).
+  v2 registers with drm_notifier_mi (keyboard_drm_notifier_callback).
+- drivers/input/misc/xiaomi_keyboard: "xiaomi,keyboard" - elish+enuma DTs (their keyboard
+  accessory; pipa/dagu defconfigs carry a malformed "# CONFIG_XIAOMI_KEYBOARD=y" comment = not
+  set). Builds clean.
+- drivers/input/misc/aw86927_haptic: munch (DT "awinic,awinic_haptic"; the other boards' aw8697
+  nodes use "awinic,aw8697_haptic"). ALL-CRLF in the drop (repaired). Defines the SAME
+  INPUT_AW8697_HAPTIC symbol as aw8697_haptic (Kconfig kept unsourced as snapshot). The drop's
+  drivers/input/misc/Makefile picks haptic dirs by TARGET_PRODUCT env (poussin->l10a, munch->86927,
+  else 8697); our techpack Makefile expresses the munch split via CONFIG_MACH_XIAOMI_MUNCH ifeq.
+  Builds clean (no compat fixes needed).
+- drivers/leds/leds-aw2015.c (lmi DT "awinic,aw2015_led") + leds-aw22xxx.c (munch defconfig
+  LEDS_AW22XXX=y; NO DT node found in the imported munch DT - config-only evidence, imported
+  anyway) + include/linux/leds-aw2015.h, leds-aw22xxx{,-reg}.h mirrored. Both build clean.
+  BASE EDIT (separate commit): drivers/leds/led-class.c max_brightness_store guarded with
+  IS_ENABLED(CONFIG_MACH_XIAOMI_SM8250), #else keeps stock (additions-only diff, verified).
+- drivers/video/backlight/ktz8866.c ("ktz,ktz8866": pipa/elish/enuma) + dualktz8866.c
+  ("ktz,ktz8866a"+"ktz,ktz8866b": dagu) + platform_data headers mirrored. sm8250-common already
+  sets BACKLIGHT_KTZ8866=y (now live; harmless on phones - no node). DUALKTZ8866 -> dagu.config
+  at D3. Both build clean.
+- drivers/airoha (airoha_gps_driver.c): UART GPS binding "bcm4775" - elish DT active (dagu/pipa
+  commented out). Drop Kconfig says "config CONFIG_AIROHA_GPS" (so defconfig CONFIG_AIROHA_GPS=y
+  lines never matched; obj-y built it anyway) -> renamed symbol to AIROHA_GPS (kept default y),
+  descent gated. pipa.config's line now live. Builds clean.
+- drivers/tty/serial/msm_geni_serial_elish.c (3737 lines, the tablets' GENI serial variant;
+  pipa/elish/enuma/dagu configs disable SERIAL_MSM_GENI and use ELISH+GENI_CONSOLE). Import
+  commit + base-wiring commit: serial/Kconfig (ELISH + FASTBOOT_CMD_CTRL_UART stanzas added;
+  CONSOLE + 2nd HALF_SAMPLING depends extended with || SERIAL_MSM_GENI_ELISH=y - the two depends
+  lines are the only in-place changes, Kconfig can't preprocess; base's duplicate 1st
+  HALF_SAMPLING stanza left untouched), serial_core.h extern + earlycon.c is_early_cons_enabled
+  (drop's own #ifdef FASTBOOT_CMD_CTRL_UART), msm_geni_serial.c console_register/unregister/probe
+  FASTBOOT guards. DROPPED the drop's 2 irq hunks (shutdown disable_irq / startup enable_irq for
+  non-console): the newer base moved that fix into runtime_suspend/resume (3789/3847) - stacking
+  the old pair would unbalance the irq. elish.c keeps the old scheme internally (self-consistent
+  old-CAF copy). NOTE: ELISH is tristate but references the NON-EXPORTED is_early_cons_enabled
+  -> must be =y (as all defconfigs do), =m would fail modpost. HALF_SAMPLING: drop-pipa had it =y
+  (its defconfig says so; base kona-perf also sets =y - behavior matches).
+  Both paths build clean: tablet config (ELISH=y) and phone config (GENI=y, FASTBOOT=y).
+
+## Verified skips (session 2) - by DT+config evidence, not names
+
+- mi_gamekey ("xm,gamekey"): no DT node in any of the 13; munch defconfig explicitly not-set;
+  absent from all other available defconfigs. (Like ndt_button.)
+- us_prox (US_PROXIMITY, "us_prox" platform dev): no DT node, no defconfig enables it.
+- xm_power_debug (XM_POWER_DEBUG default n): no DT, no defconfig enables it.
+- aw8697_haptic_l10a: drop Makefile gates it on TARGET_PRODUCT=poussin; poussin has NO DT among
+  the 13 boards (config.md) -> out of scope.
+- drivers/staging/rtmm (RTMM default n) + cam-reclaim (CAM_RECLAIM default n): no defconfig sets
+  them, no DT. rtmm.h/millet.h users are kernel-side M files -> revisit at MOD stage if needed.
+- drivers/staging/{misysinfofreader,kperfevents}: the drop's staging Kconfig SOURCES them but the
+  DIRECTORIES DO NOT EXIST in the drop (only include/dum/*.h headers) - dangling tarball damage;
+  nothing to import. (kernel-rebasing "What tarballs often get wrong" case.)
+- HWCONF_MANAGER: symbol in drop's arch/arm64/Kconfig (default y) + pipa defconfig, but NO source
+  anywhere in the drop (dead symbol). Our sm8250-common.config line stays inert (no Kconfig).
+
+## Gaps found (session 2) - drivers the boards need that NO drop here provides
+
+- GOODIX FINGERPRINT ("goodix,fingerprint" in 11 boards' DTs: all but dagu+pipa): the pipa drop
+  has NO goodix fp source and the base has none -> same pattern as the touch gap; must come from
+  each board's own OEM drop (survey fetched branches for gf_drv variants when doing D3/this).
+  FPC ("fpc,fpc1020": alioth/apollo/elish/enuma/munch/umi) is COVERED - base has
+  drivers/misc/fpr_FingerprintCard (unmodified by the drop; CONFIG_FPR_FPC gates it).
+- AW882XX SMARTPA ("awinic,aw882xx_smartpa" speaker amp, e.g. 4 nodes in pipa's DT): NO source
+  anywhere in the kernel drop. Likely in the audio companion repo (vendor_qcom_opensource_
+  audio-kernel pipa-t-oss) or a per-board drop - check during the AUDIO mod stage.
+- drivers/gpu/drm/drm_internal_mi.h (A in drop, not imported; drm_notifier_mi.c does NOT use it)
+  -> belongs to the display-side callers, MOD stage.
+- drivers/usb/pd/{policy_engine_dagu.c,policy_engine_munch.c,ps5169.c/h} (A) -> part of the USB
+  story (USB_PD_POLICY_DAGU in pipa.config); handle with D1 usb_dagu repair.
+
+## Build-verification gotcha (session 2)
+
+Fragment symbols that were INERT at merge time (driver Kconfig landed later) are NOT re-added by
+plain `olddefconfig` - re-run merge_config.sh with the fragments (or scripts/config -e) after new
+Kconfig symbols land, else the driver silently stays off in the test .config.
 
 ## Driver interdependencies (discovered)
 
@@ -268,15 +378,20 @@ this modification stage is the next big one, then D1 usb_dagu, then charger, the
 
 ## Remaining slices (non-touch), same import pattern
 
-- power/supply charger (BIGGEST): qcom/ MODIFIED base files -> reconcile onto base newer qcom/
-  as guarded additions; per-device self-contained dirs maxim_pipa/, cas_qcom/, ti/, maxim/ ->
-  import. Verify each board's charger/FG via DT (pipa: smb5 + bq27z561 FG + bq2597x pump +
-  ds28e16 batt-verify + onewire + fuda/nuvola wireless).
-- drivers/input/keyboard (nano_8030_v2 - pipa keyboard accessory), drivers/leds (aw2015/aw22xxx),
-  drivers/misc rest (akm09970 hall, drv8846 motor, mi_gamekey, perf_helper, gpio-testing-mode,
-  spi-xiaomi-tp), fingerprint (goodix,fingerprint / fpc - most boards; separate from touch).
-- D2 techpack camera/display/video: keep base newer CAF, extract per-device bits.
-- D1 usb_dagu: repair into base drivers/usb (last, biggest reverse-engineer).
+- power/supply charger (BIGGEST, the only remaining ADDED-driver slice): qcom/ MODIFIED base
+  files -> reconcile onto base newer qcom/ as guarded additions; per-device self-contained dirs
+  maxim_pipa/ (17 A), cas_qcom/ (28 A), ti/ (29 A), maxim/ (12 A) -> import. Verify each board's
+  charger/FG via DT (pipa: smb5 + bq27z561 FG + bq2597x pump + ds28e16 batt-verify + onewire +
+  fuda/nuvola wireless).
+- DONE session 2 (see "Slices landed (session 2)"): keyboard nanosic v1+v2, xiaomi_keyboard,
+  leds aw2015/aw22xxx (+led-class.c base edit), misc akm09970/drv8846/gpio-testing-mode/
+  perf_helper/spi-xiaomi-tp, fragmention, mi-reclaim, airoha, msm_geni_serial_elish (+base
+  serial wiring), ktz8866/dualktz8866, aw86927. fpc fingerprint = base (nothing to do).
+- FINGERPRINT goodix: GAP - pull from the boards' own drops (see "Gaps found (session 2)").
+- D2 techpack camera/display/video: keep base newer CAF, extract per-device bits (+ the
+  aw882xx smartpa and drm_internal_mi.h questions).
+- D1 usb_dagu: repair into base drivers/usb (last, biggest reverse-engineer; includes the 4
+  drivers/usb/pd A files).
 - Config for the other 12 boards (D3) as their drivers land.
 
 
