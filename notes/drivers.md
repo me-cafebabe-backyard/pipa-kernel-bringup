@@ -129,23 +129,30 @@ overlay DTs + the boards' own drop defconfigs (micode remote branches), not name
   commented out). Drop Kconfig says "config CONFIG_AIROHA_GPS" (so defconfig CONFIG_AIROHA_GPS=y
   lines never matched; obj-y built it anyway) -> renamed symbol to AIROHA_GPS (kept default y),
   descent gated. pipa.config's line now live. Builds clean.
-- drivers/tty/serial/msm_geni_serial_elish.c (3737 lines, the tablets' GENI serial variant;
-  pipa/elish/enuma/dagu configs disable SERIAL_MSM_GENI and use ELISH+GENI_CONSOLE). Import
-  commit + base-wiring commit: serial/Kconfig (ELISH + FASTBOOT_CMD_CTRL_UART stanzas added;
-  CONSOLE + 2nd HALF_SAMPLING depends extended with || SERIAL_MSM_GENI_ELISH=y - the two depends
-  lines are the only in-place changes, Kconfig can't preprocess; base's duplicate 1st
-  HALF_SAMPLING stanza left untouched), serial_core.h extern + earlycon.c is_early_cons_enabled
-  (drop's own #ifdef FASTBOOT_CMD_CTRL_UART), msm_geni_serial.c console_register/unregister/probe
-  FASTBOOT guards. DROPPED the drop's 2 irq hunks (shutdown disable_irq / startup enable_irq for
-  non-console): the newer base moved that fix into runtime_suspend/resume (3789/3847) - stacking
-  the old pair would unbalance the irq. elish.c keeps the old scheme internally (self-consistent
-  old-CAF copy). NOTE: ELISH is tristate but references the NON-EXPORTED is_early_cons_enabled
-  -> must be =y (as all defconfigs do), =m would fail modpost. HALF_SAMPLING: drop-pipa had it =y
-  (its defconfig says so; base kona-perf also sets =y - behavior matches).
-  LINK-ORDER caveat: techpack links AFTER drivers/ (top Makefile drivers-y list), so elish's
-  console registration happens later than the drop's in-tree placement; earlycon covers the gap.
-  Fallback if boot shows console handover issues: move elish.c into base drivers/tty/serial/
-  (guarded A file). STATUS Q4.
+- drivers/tty/serial: **REWORKED per user (Q4)** - the drop's msm_geni_serial_elish.c is an
+  intermediate-CAF-era FORK of msm_geni_serial.c, not a device variant to import. Evidence:
+  elish-r-oss ships the same elish file (1-line diff = a copyright line); vs era files
+  (alioth-r/umi-q/dagu-s + base), the fork's differences split into CAF drift (uart_error
+  reporting machinery, bypass_flow_control, qwork dump, STALE_DELAY loop, WAIT_XFER 150/100 vs
+  10000/9000, probe irq blocks - all newer-CAF features the fork predates) and a SMALL real
+  delta. Carried into the base driver (commit `serial: msm_geni: Reconcile the drop's elish
+  serial variant`, additions-only):
+  * FASTBOOT_CMD_CTRL_UART feature ('fastboot oem uart-enable'): earlycon.c flag + serial_core.h
+    extern + console_register/unregister/probe guards (drop's own #ifdefs) + Kconfig stanza
+    (depends SERIAL_EARLYCON && SERIAL_MSM_GENI_CONSOLE && !CONSOLE_POLL).
+  * stop_rx_sequencer RX stale-wait: baud-derived (2*STALE_COUNT*SEC_TO_USEC/cur_baud +
+    SYSTEM_DELAY(500)) udelay instead of the fixed ~10ms loop, guarded by
+    CONFIG_SERIAL_MSM_GENI_ELISH - now a BOOL tweak flag (depends SERIAL_MSM_GENI), NOT a
+    separate driver. Tablets: SERIAL_MSM_GENI=y + ELISH=y (pipa.config updated; other tablet
+    fragments follow at D3).
+  * Dropped from the fork: verbose CTS/RX debug dump + cts-counter IPC log (base has
+    geni_se_dump_dbg_regs), old WAIT_XFER timeouts, and the drop's non-console irq hunks (base
+    runtime PM supersedes). NO techpack tty/ dir anymore; NO base Kconfig depends edits needed
+    (CONSOLE/HALF_SAMPLING reverted - tablets have GENI=y). HALF_SAMPLING=y resolves via the
+    base's duplicate 1st stanza (kona-perf_defconfig sets it; drop-pipa also =y - matches).
+  Verified: msm_geni_serial.o + earlycon.o build with ELISH on AND off, clang 22, rc=0.
+  (Earlier session-2 approach - importing elish.c into the techpack - was reset/replaced by the
+  above; the link-order caveat is moot since the tablets now use the in-tree driver.)
   Both paths build clean: tablet config (ELISH=y) and phone config (GENI=y, FASTBOOT=y).
 
 ## Verified skips (session 2) - by DT+config evidence, not names
